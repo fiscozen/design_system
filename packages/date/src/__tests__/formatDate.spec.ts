@@ -46,6 +46,8 @@ describe('formatDate', () => {
   })
 
   it('keeps the day as written when the time has no offset', () => {
+    process.env.TZ = 'America/New_York'
+
     expect(formatDate('2025-12-22T23:30:00')).toBe('22 dic 2025')
   })
 
@@ -61,6 +63,7 @@ describe('formatDate', () => {
     ['a day that does not exist', '2025-02-30'],
     ['a month that does not exist', '2025-13-01'],
     ['an hour that does not exist', '2025-12-22T25:00:00Z'],
+    ['an hour that does not exist, without an offset', '2025-12-22T25:00:00'],
     ['free text', 'domani'],
     ['an invalid Date', new Date('domani')]
   ])('returns an empty string and warns for %s', (_case, value) => {

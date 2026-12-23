@@ -37,7 +37,7 @@ pnpm --filter @fiscozen/storybook dev
 `FzDate` is a `<time>` around `formatDate`, which formats with the native `Intl.DateTimeFormat`:
 
 - **The zone is pinned to `Europe/Rome`.** An instant is shown on its Italian day wherever the browser is; a string without an offset keeps the day it is written with.
-- **Only ISO 8601 strings are read.** `02/12/2026` is ambiguous, so it gives an empty string and a console warning instead of a wrong date.
+- **Only one form of ISO 8601 is read:** `YYYY-MM-DD`, optionally followed by `THH:mm[:ss[.fraction]]` and then by `Z` or `±HH:MM`. `02/12/2026` is ambiguous, so it gives an empty string and a console warning instead of a wrong date.
 - **The package declares `sideEffects: false`**, so an app that imports only `FzDate` or `formatDate` does not bundle VueDatePicker or its CSS. Keep the package's modules free of side effects at import time.
 
 ### FzDatepicker
@@ -196,7 +196,7 @@ All `@fiscozen/*` packages are declared as `external` in `vite.config.ts`, so th
 ## Known Limitations
 
 - **Locale string coercion**: passing `locale: 'en'` (or any other locale string) is silently coerced to the Italian `date-fns` Locale object. VueDatePicker v12 expects a Locale object; the legacy string form is kept only for backward compatibility. For non-Italian use cases, pass a real `date-fns` Locale (e.g. `import { enGB } from 'date-fns/locale'`).
-- **`name` prop precedence is inverted vs. JSDoc intent**: the legacy top-level `name` prop wins over `inputAttrs.name` (the v12-style API). Documented in `types.ts` JSDoc; the precedence will be flipped in v4.0.0.
+- **`name` prop precedence is inverted vs. JSDoc intent**: the legacy top-level `name` prop wins over `inputAttrs.name` (the v12-style API), and `inputProps.name` wins over both. Documented on `name` in `types.ts`.
 - **Custom emits via fallthrough only**: several events declared in `defineEmits` (`internal-model-change`, `am-pm-change`, `range-start/end`, `tooltip-*`, etc.) are not emitted by FzDatepicker directly — they bubble from `<VueDatePicker>` through Vue's attribute fallthrough. They work for consumers but are not testable in isolation with `wrapper.emitted()`.
 - **Italian-only action buttons**: the default `#action-buttons` slot renders hard-coded "Cancella" / "Seleziona". Consumers needing other languages must override the slot.
 - **Italian aria-labels by default**: FzDatepicker passes a complete Italian `ariaLabels` map to VueDatePicker. Consumers may override individual keys (or localise into another language) via the `ariaLabels` prop — values are merged per-key, consumer wins.

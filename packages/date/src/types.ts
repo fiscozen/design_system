@@ -9,7 +9,12 @@ import type {
 import type { FzInputProps } from '@fiscozen/input'
 import type { Locale } from 'date-fns'
 
-/** A date to show: a `Date`, an ISO 8601 string (`2025-12-22`, `2025-12-22T10:30:00+01:00`), or none. */
+/**
+ * A date to show: a `Date`, an ISO 8601 string, or none.
+ *
+ * The string is `YYYY-MM-DD`, optionally followed by `THH:mm[:ss[.fraction]]` and then by `Z` or
+ * `±HH:MM`: `2025-12-22`, `2025-12-22T10:30:00+01:00`. Other ISO 8601 forms are refused.
+ */
 type FzDateValue = Date | string | null | undefined
 
 /** How a date is written: `medium` is `22 dic 2025`, `numeric` is `22/12/2025`. */
@@ -91,7 +96,11 @@ interface FzDatepickerProps extends Omit<RootProps, 'flow' | 'locale'> {
   autoPosition?: boolean
   /** @deprecated Use `inputAttrs.state` instead */
   state?: boolean
-  /** @deprecated Use `inputAttrs.name` instead */
+  /**
+   * The input's `name`. When more than one is set, the order is `inputProps.name`, then this prop,
+   * then `inputAttrs.name`.
+   * @deprecated Use `inputAttrs.name` instead
+   */
   name?: string
   /** @deprecated Use `timeConfig.enableTimePicker` instead */
   enableTimePicker?: boolean

@@ -39,7 +39,8 @@ function parseIsoDate(value: string): Date {
   if (!match) return new Date(INVALID_DATE)
 
   const [, day, offset] = match
-  if (!isCalendarDay(day)) return new Date(INVALID_DATE)
+  const isRealDate = isCalendarDay(day) && !Number.isNaN(new Date(value).getTime())
+  if (!isRealDate) return new Date(INVALID_DATE)
 
   return new Date(offset ? value : day)
 }
@@ -47,10 +48,11 @@ function parseIsoDate(value: string): Date {
 /**
  * Writes a date in Italian, as `22 dic 2025` by default.
  *
- * Only ISO 8601 strings are read: `02/12/2026` is 2 December in Italy and 12 February for
+ * Only one form of ISO 8601 is read: `YYYY-MM-DD`, optionally followed by `THH:mm[:ss[.fraction]]`
+ * and then by `Z` or `±HH:MM`. `02/12/2026` is 2 December in Italy and 12 February for
  * `new Date()`, so it is refused rather than guessed.
  *
- * @param value - A `Date`, or an ISO string: `2025-12-22`, `2025-12-22T10:30:00+01:00`
+ * @param value - A `Date`, or a string in that form: `2025-12-22`, `2025-12-22T10:30:00+01:00`
  * @param format - `medium` for `22 dic 2025`, `numeric` for `22/12/2025`
  * @returns The date as text; an empty string without a value, or with one that is not a date
  */
@@ -59,7 +61,9 @@ export function formatDate(value: FzDateValue, format: FzDateFormat = 'medium'):
 
   const date = typeof value === 'string' ? parseIsoDate(value) : value
   if (Number.isNaN(date.getTime())) {
-    console.warn(`[formatDate] "${value}" is not a Date nor an ISO 8601 date (2025-12-22).`)
+    console.warn(
+      `[formatDate] "${value}" is not a valid Date, nor a date written as 2025-12-22 or 2025-12-22T10:30:00+01:00.`
+    )
     return ''
   }
 

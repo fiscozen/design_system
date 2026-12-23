@@ -12,5 +12,6 @@ New package `@fiscozen/date`: everything about a date in one place.
   fixes. To migrate, replace the package in the import.
 
 Both `FzDate` and `formatDate` take a `Date` or an ISO 8601 string, and show an instant on its Italian
-day wherever the browser is. Any other string, such as `02/12/2026`, gives no text and a console
-warning.
+day wherever the browser is. The string is `YYYY-MM-DD`, optionally followed by
+`THH:mm[:ss[.fraction]]` and then by `Z` or `±HH:MM`. Any other string, such as `02/12/2026`, gives no
+text and a console warning.
