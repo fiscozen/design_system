@@ -1,6 +1,6 @@
 {
   "name": "@fiscozen/date",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Design System date components: FzDate shows a date as 22 dic 2025, formatDate does it for a text prop, FzDatepicker picks one",
   "scripts": {
     "coverage": "vitest run --coverage",
