@@ -2,6 +2,10 @@
 /**
  * FzDatepicker – Date/date-range picker built on VueDatePicker v12.
  *
+ * @deprecated Use `FzDatepicker` from `@fiscozen/date` instead: same component, same props,
+ * events and slots. The package remains published for backward compatibility but receives no
+ * new features or fixes.
+ *
  * Wraps `@vuepic/vue-datepicker` with Fiscozen-branded styling, FzInput
  * integration, and legacy v8-prop mapping. The calendar menu is teleported
  * to `<body>` by default so it renders correctly inside modals, dialogs,

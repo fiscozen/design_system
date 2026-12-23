@@ -1,6 +1,21 @@
 # @fiscozen/datepicker
 
+> ⚠️ **Deprecated — no internal consumers.** Use `FzDatepicker` from [`@fiscozen/date`](../date/README.md) instead.
+>
+> The package stays published on npm for backward compatibility with downstream consumers. No new features will be developed and no bug fixes will be backported.
+
 > For usage documentation, see the [Storybook Documentation](../../apps/storybook/src/FzDatepicker.mdx).
+
+## Migration to @fiscozen/date
+
+`FzDatepicker` moved with its props, events and slots unchanged. Only the package changes:
+
+```diff
+- import { FzDatepicker } from '@fiscozen/datepicker'
++ import { FzDatepicker } from '@fiscozen/date'
+```
+
+The exported types (`FzDatepickerProps`, `FloatingPlacement`, `FlowConfig`, `TimeConfig`, `FormatsConfig`, `InputAttributesConfig`) keep their names. If your Tailwind `content` lists the packages one by one, replace `@fiscozen/datepicker` there too.
 
 ## Development
 
