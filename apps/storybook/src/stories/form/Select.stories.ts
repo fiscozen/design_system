@@ -1016,6 +1016,48 @@ export const LazyLoading: SelectStory = {
   }
 }
 
+export const LazyLoadingTallList: SelectStory = {
+  ...Template,
+  args: {
+    ...Template.args,
+    environment: 'backoffice',
+    floatingPanelMaxHeight: '1200px',
+    options: Array.from({ length: 100 }, (_, i) => ({
+      value: i.toString(),
+      label: `Option ${i}`
+    })),
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const optionsList = () =>
+      document.querySelector('[test-id="fzselect-options-container"]') as HTMLElement
+
+    await step('Opening loads blocks until the list can scroll', async () => {
+      await userEvent.click(canvas.getByRole('button', { name: /select/i }))
+
+      await waitFor(() => {
+        expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(25)
+        expect(optionsList().scrollHeight).toBeGreaterThan(optionsList().clientHeight)
+      })
+    })
+
+    await step('End focuses the last option of the whole list', async () => {
+      await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('option'))
+
+      await userEvent.keyboard('{End}')
+
+      await waitFor(() => expect(document.activeElement).toHaveTextContent('Option 99'))
+    })
+
+    await step('Enter selects the focused last option', async () => {
+      await userEvent.keyboard('{Enter}')
+
+      await expect(args['onUpdate:modelValue']).toHaveBeenCalledWith('99')
+    })
+  }
+}
+
 export const PreSelected: SelectStory = {
   render: (args) => ({
     components: { FzSelect },

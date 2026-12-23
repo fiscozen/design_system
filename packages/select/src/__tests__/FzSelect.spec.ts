@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import FzSelect from "../FzSelect.vue";
 import { calculateContainerWidth } from "../common";
 
@@ -525,6 +525,223 @@ describe("FzSelect", () => {
       await wrapper.vm.$nextTick();
       const options = document.querySelectorAll('button[role="option"]');
       expect(options.length).toBe(25);
+    });
+
+    describe("when the list is taller than the loaded options", () => {
+      const ROW_HEIGHT = 36;
+      const layout = { listHeight: 0 };
+
+      const isOptionsList = (element: Element) =>
+        element.getAttribute("test-id") === "fzselect-options-container";
+      const contentHeight = (element: Element) =>
+        element.querySelectorAll('[role="option"]').length * ROW_HEIGHT;
+
+      const mountOpen = async (props: Record<string, unknown>) => {
+        const wrapper = mount(FzSelect, {
+          props: { modelValue: "", ...props },
+        });
+        await wrapper
+          .find('button[test-id="fzselect-opener"]')
+          .trigger("click");
+        await flushPromises();
+        return wrapper;
+      };
+
+      const optionsList = () =>
+        document.querySelector(
+          '[test-id="fzselect-options-container"]',
+        ) as HTMLElement;
+      const renderedOptionsCount = () =>
+        document.querySelectorAll('button[role="option"]').length;
+
+      const hundredOptions = Array.from({ length: 100 }, (_, i) => ({
+        value: `${i}`,
+        label: `Option ${i}`,
+      }));
+
+      // Lays the options list out as a browser does: every option row is ROW_HEIGHT tall and the
+      // list grows with its rows up to `layout.listHeight`, then scrolls. jsdom has no layout
+      // engine, so without this every height reads 0, and FzFloating, finding a zero-size
+      // opener, never positions the panel nor reports it to calculateMaxHeight.
+      beforeEach(() => {
+        layout.listHeight = 1200;
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+          x: 0,
+          y: 100,
+          top: 100,
+          bottom: 144,
+          left: 0,
+          right: 300,
+          width: 300,
+          height: 44,
+          toJSON: () => ({}),
+        });
+        vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(
+          function (this: Element) {
+            return isOptionsList(this) ? contentHeight(this) : 0;
+          },
+        );
+        vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(
+          function (this: Element) {
+            return isOptionsList(this)
+              ? Math.min(contentHeight(this), layout.listHeight)
+              : 0;
+          },
+        );
+        vi.spyOn(
+          HTMLElement.prototype,
+          "offsetHeight",
+          "get",
+        ).mockImplementation(function (this: HTMLElement) {
+          return this.getAttribute("role") === "option" ? ROW_HEIGHT : 0;
+        });
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      it("loads further blocks on open until the list can scroll", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        expect(renderedOptionsCount()).toBe(50);
+        expect(optionsList().scrollHeight).toBeGreaterThan(
+          optionsList().clientHeight,
+        );
+      });
+
+      it("stops loading on open once every option is rendered", async () => {
+        await mountOpen({ options: hundredOptions.slice(0, 30) });
+
+        expect(renderedOptionsCount()).toBe(30);
+      });
+
+      it("loads further blocks when the options change while open", async () => {
+        const wrapper = await mountOpen({
+          options: hundredOptions.slice(0, 10),
+        });
+
+        await wrapper.setProps({ options: hundredOptions });
+        await flushPromises();
+
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("loads further blocks when the available space grows", async () => {
+        layout.listHeight = 400;
+        await mountOpen({ options: hundredOptions });
+        expect(renderedOptionsCount()).toBe(25);
+
+        layout.listHeight = 1200;
+        window.dispatchEvent(new Event("resize"));
+
+        await vi.waitFor(() => expect(renderedOptionsCount()).toBe(50));
+      });
+
+      it("loads the next block when the scroll is within five real rows of the end", async () => {
+        layout.listHeight = 200;
+        await mountOpen({ options: hundredOptions });
+        const list = optionsList();
+
+        // 25 rows of 36px: 900px of content, 200px visible, 5 rows = 180px of threshold
+        Object.defineProperty(list, "scrollTop", {
+          configurable: true,
+          writable: true,
+          value: 550,
+        });
+        list.dispatchEvent(new Event("scroll"));
+        await flushPromises();
+
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("does not load the next block before the scroll is within five real rows of the end", async () => {
+        layout.listHeight = 200;
+        await mountOpen({ options: hundredOptions });
+        const list = optionsList();
+
+        Object.defineProperty(list, "scrollTop", {
+          configurable: true,
+          writable: true,
+          value: 500,
+        });
+        list.dispatchEvent(new Event("scroll"));
+        await flushPromises();
+
+        expect(renderedOptionsCount()).toBe(25);
+      });
+    });
+
+    describe("keyboard beyond the loaded options", () => {
+      const mountOpen = async (props: Record<string, unknown>) => {
+        const wrapper = mount(FzSelect, {
+          props: { modelValue: "", filterable: false, ...props },
+        });
+        await wrapper
+          .find('button[test-id="fzselect-opener"]')
+          .trigger("click");
+        await flushPromises();
+        // Opening focuses the first option on the next frame: let it land before pressing keys
+        const { promise: nextFrame, resolve } = Promise.withResolvers<number>();
+        requestAnimationFrame(resolve);
+        await nextFrame;
+        return wrapper;
+      };
+
+      const pressKey = async (key: string) => {
+        document
+          .querySelector('[test-id="fzselect-options-container"]')
+          ?.dispatchEvent(new KeyboardEvent("keydown", { key }));
+        await flushPromises();
+      };
+
+      const renderedOptionsCount = () =>
+        document.querySelectorAll('button[role="option"]').length;
+
+      const hundredOptions = Array.from({ length: 100 }, (_, i) => ({
+        value: `${i}`,
+        label: `Option ${i}`,
+      }));
+
+      it("ArrowDown on the last loaded option loads the next block and focuses the following option", async () => {
+        const wrapper = await mountOpen({ options: hundredOptions });
+        wrapper.vm.focusedIndex = 24;
+        await flushPromises();
+
+        await pressKey("ArrowDown");
+
+        expect(wrapper.vm.focusedIndex).toBe(25);
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("ArrowDown on the last loaded option keeps loading past blocks made only of group labels", async () => {
+        const wrapper = await mountOpen({
+          optionsToShow: 2,
+          options: [
+            { value: "a", label: "A" },
+            { value: "b", label: "B" },
+            { kind: "label", label: "Group 1" },
+            { kind: "label", label: "Group 2" },
+            { value: "c", label: "C" },
+          ],
+        });
+        wrapper.vm.focusedIndex = 1;
+        await flushPromises();
+
+        await pressKey("ArrowDown");
+
+        expect(wrapper.vm.focusedIndex).toBe(2);
+        expect(wrapper.vm.focusedOptionValue).toBe("c");
+      });
+
+      it("End focuses the last option of the whole list", async () => {
+        const wrapper = await mountOpen({ options: hundredOptions });
+
+        await pressKey("End");
+
+        expect(wrapper.vm.focusedIndex).toBe(99);
+        expect(renderedOptionsCount()).toBe(100);
+      });
     });
   });
 

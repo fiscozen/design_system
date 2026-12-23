@@ -35,7 +35,7 @@ The `FzSelect` component is a unified dropdown select component that supports bo
 2. After `delayTime` ms → `debouncedSearchValue` updates
 3. `updateFilteredOptions()` called → applies `filterFn` or Fuse.js
 4. `internalFilteredOptions` updated → triggers `visibleOptions` reset
-5. Scroll triggers lazy loading → `visibleOptions` expands
+5. Scroll, a list that fits its panel, or keyboard navigation past the rendered options triggers lazy loading → `visibleOptions` expands
 
 ### Code Organization
 
@@ -90,7 +90,9 @@ The component supports three filtering modes:
 Options are rendered in batches for performance:
 - Initial load: First `optionsToShow` (default 25) options
 - Scroll trigger: Loads next batch when user scrolls near bottom
-- Buffer: `OPTIONS_BUFFER * OPTIONS_HEIGHT` pixels from bottom triggers load
+- Buffer: `OPTIONS_BUFFER` rendered option rows from bottom triggers load (`OPTIONS_HEIGHT` px per row when no option row is rendered)
+- Fill trigger: While the list fits its panel (no scrollbar, hence no scroll event), loads further batches until it can scroll or every option is rendered. Runs whenever the panel is positioned (open, resize, zoom, repositioning) and when the options change
+- Keyboard: `ArrowDown` on the last rendered option loads the next batch; `End` renders every option
 - Selected option: Automatically loaded if beyond visible range
 
 #### Keyboard Navigation with Disabled Options

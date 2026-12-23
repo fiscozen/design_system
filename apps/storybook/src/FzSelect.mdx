@@ -11,7 +11,7 @@ A dropdown select component that combines text input with dropdown selection. Su
 - **Standard Select**: Default behavior - simple dropdown selection
 - **Filterable Mode**: Enable with `filterable: true` - options are filtered as the user types using Fuse.js or custom filter functions
 - **Debounced Input**: Input events are debounced for better performance
-- **Lazy Loading**: Efficient rendering for large option lists (loads 25 options initially, more on scroll)
+- **Lazy Loading**: Efficient rendering for large option lists (loads 25 options initially, more on scroll, and more until the list can scroll when it fits its panel)
 - **Full Keyboard Navigation**: Arrow keys, Home, End, Enter, Escape, and Tab support (skips disabled options)
 - **Custom Filtering**: Use built-in Fuse.js search or provide custom async filter functions
 - **Remote Loading**: Support for loading options asynchronously from APIs
@@ -235,7 +235,7 @@ const options = [
       <td><code>optionsToShow</code></td>
       <td><code>number</code></td>
       <td><code>25</code></td>
-      <td>Number of options to show initially (for lazy loading). More options load as user scrolls</td>
+      <td>Number of options rendered per lazy-loading block. More blocks load as the user scrolls, and until the list can scroll when it fits its panel</td>
     </tr>
     <tr>
       <td><code>noResultsMessage</code></td>
@@ -699,10 +699,10 @@ FzSelect is built with accessibility in mind and follows WCAG 2.1 AA standards:
 - `Shift+Tab`: Move focus to previous element
 
 **Options Container (when dropdown is open):**
-- `ArrowDown`: Move focus to next option (wraps to first on last option, traverses all options including disabled/readonly)
+- `ArrowDown`: Move focus to next option (on the last rendered option loads the next block; wraps to first only on the last option of the list; traverses all options including disabled/readonly)
 - `ArrowUp`: Move focus to previous option (wraps to last on first option, traverses all options including disabled/readonly)
 - `Home`: Move focus to first option (or selected option if present)
-- `End`: Move focus to last option
+- `End`: Move focus to the last option of the list, rendering every option
 - `Enter` / `Space`: Select focused option and close dropdown (only if option is not disabled/readonly)
 - `Escape`: Close dropdown without selecting
 - `Tab`: Move focus to next option (wraps to first on last option, traverses all options) - focus trap active
