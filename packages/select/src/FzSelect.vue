@@ -381,6 +381,14 @@ const visibleOptions = computed(() => {
   return internalFilteredOptions.value.slice(0, loadedOptionsCount.value);
 });
 
+/**
+ * The list the lazy loading slices into `visibleOptions`: the filtered options when filterable,
+ * every option otherwise. `undefined` while options are still loading.
+ */
+const loadableOptions = computed(() =>
+  props.filterable ? internalFilteredOptions.value : props.options,
+);
+
 const selectableOptions = computed(() => {
   if (!visibleOptions.value) return [];
   return visibleOptions.value.filter(isSelectableOption);
@@ -455,15 +463,15 @@ const calculateMaxHeight = (
   actualPosition: Ref<FzFloatingPosition | undefined>,
 ): void => {
   nextTick(() => {
-    if (props.floatingPanelMaxHeight) {
-      return;
+    if (!props.floatingPanelMaxHeight) {
+      const bottom = openerRect.value?.bottom ?? 0;
+      const top = openerRect.value?.top ?? 0;
+      const pos = actualPosition.value ? actualPosition.value : position.value;
+      maxHeight.value = pos.includes("bottom")
+        ? `calc(100vh - ${bottom}px - ${OPTIONS_BUFFER * OPTIONS_HEIGHT}px)`
+        : `${top}px`;
     }
-    const bottom = openerRect.value?.bottom ?? 0;
-    const top = openerRect.value?.top ?? 0;
-    const pos = actualPosition.value ? actualPosition.value : position.value;
-    maxHeight.value = pos.includes("bottom")
-      ? `calc(100vh - ${bottom}px - ${OPTIONS_BUFFER * OPTIONS_HEIGHT}px)`
-      : `${top}px`;
+    loadUntilScrollable();
   });
 };
 
@@ -665,10 +673,7 @@ const handleOptionsKeydown = (event: KeyboardEvent) => {
         focusedIndex.value =
           selectedOptionIndex.value >= 0 ? selectedOptionIndex.value : 0;
       } else {
-        focusedIndex.value =
-          focusedIndex.value < selectable.length - 1
-            ? focusedIndex.value + 1
-            : 0;
+        focusNextOption();
       }
       scrollToFocusedOption();
       break;
@@ -698,7 +703,8 @@ const handleOptionsKeydown = (event: KeyboardEvent) => {
 
     case "End":
       event.preventDefault();
-      focusedIndex.value = selectable.length - 1;
+      loadedOptionsCount.value = loadableOptions.value?.length ?? 0;
+      focusedIndex.value = selectableOptions.value.length - 1;
       scrollToFocusedOption();
       break;
 
@@ -743,6 +749,19 @@ const handleOptionsKeydown = (event: KeyboardEvent) => {
       break;
   }
 };
+
+/**
+ * Moves the keyboard focus to the option after the focused one.
+ *
+ * When the focused option is the last one rendered, loads further blocks first: the focus
+ * wraps to the first option only at the end of the whole list.
+ */
+function focusNextOption() {
+  const nextIndex = focusedIndex.value + 1;
+  loadSelectableOptions(nextIndex + 1);
+  focusedIndex.value =
+    nextIndex < selectableOptions.value.length ? nextIndex : 0;
+}
 
 const handleRegisterRef = (
   value: string | number,
@@ -829,11 +848,12 @@ function handleScroll() {
   if (!container) return;
 
   const { scrollTop, scrollHeight, clientHeight } = container;
-  if (
-    scrollTop + clientHeight >=
-    scrollHeight - OPTIONS_BUFFER * OPTIONS_HEIGHT
-  ) {
-    updateVisibleOptions();
+  // OPTIONS_HEIGHT stands in when the rendered rows are only group labels
+  const rowHeight =
+    container.querySelector<HTMLElement>('[role="option"]')?.offsetHeight ||
+    OPTIONS_HEIGHT;
+  if (scrollTop + clientHeight >= scrollHeight - OPTIONS_BUFFER * rowHeight) {
+    loadNextOptionsBlock();
   }
 }
 
@@ -846,35 +866,53 @@ function resetScrollPosition() {
   });
 }
 
-function updateVisibleOptions() {
-  // When not filterable, behave exactly like FzSelect
-  if (!props.filterable) {
-    if (!props.options) return;
-    // Guard: don't load if all options are already visible
-    if (loadedOptionsCount.value >= props.options.length) {
-      return;
-    }
-    // Increment count to load next batch
-    loadedOptionsCount.value = Math.min(
-      loadedOptionsCount.value + props.optionsToShow,
-      props.options.length,
-    );
-    return;
-  }
+/**
+ * Renders the next `optionsToShow` options of `loadableOptions`.
+ *
+ * @returns whether any option was added; `false` once every option is rendered
+ */
+function loadNextOptionsBlock(): boolean {
+  const total = loadableOptions.value?.length ?? 0;
+  const loadedBefore = loadedOptionsCount.value;
+  if (loadedBefore >= total) return false;
 
-  // When filterable, use internal filtered options
-  if (!internalFilteredOptions.value) return;
-
-  // Guard: don't load if all options are already visible
-  if (loadedOptionsCount.value >= internalFilteredOptions.value.length) {
-    return;
-  }
-
-  // Increment count to load next batch
   loadedOptionsCount.value = Math.min(
-    loadedOptionsCount.value + props.optionsToShow,
-    internalFilteredOptions.value.length,
+    loadedBefore + props.optionsToShow,
+    total,
   );
+  return loadedOptionsCount.value > loadedBefore;
+}
+
+/**
+ * Loads blocks until at least `count` selectable options are rendered or the list is exhausted.
+ * A block may hold only group labels, so a single block is not always enough.
+ */
+function loadSelectableOptions(count: number) {
+  while (selectableOptions.value.length < count) {
+    if (!loadNextOptionsBlock()) return;
+  }
+}
+
+/**
+ * Loads blocks after the next render until the list overflows its container or every option is
+ * rendered.
+ *
+ * A list that fits its container never emits a scroll event, the other trigger of lazy loading,
+ * so on a tall window the options past the first block would stay unreachable.
+ */
+function loadUntilScrollable() {
+  nextTick(() => {
+    const container = containerElement.value;
+    // Until calculateMaxHeight bounds the list it grows with its content and always fits.
+    if (!isOpen.value || !maxHeight.value || !container) return;
+
+    const { scrollHeight, clientHeight } = container;
+    // A list with no height is not laid out yet: it has no room to fill.
+    const hasRoomForMore = clientHeight > 0 && scrollHeight <= clientHeight;
+    if (hasRoomForMore && loadNextOptionsBlock()) {
+      loadUntilScrollable();
+    }
+  });
 }
 
 function ensureSelectedOptionVisible() {
@@ -896,7 +934,7 @@ function ensureSelectedOptionVisible() {
       if (loadedOptionsCount.value >= props.options.length) {
         break; // All options already loaded
       }
-      updateVisibleOptions();
+      loadNextOptionsBlock();
     }
     return;
   }
@@ -917,7 +955,7 @@ function ensureSelectedOptionVisible() {
     if (loadedOptionsCount.value >= internalFilteredOptions.value.length) {
       break; // All options already loaded
     }
-    updateVisibleOptions();
+    loadNextOptionsBlock();
   }
 }
 
@@ -951,6 +989,8 @@ watch(isInteractive, (newIsInteractive) => {
     isOpen.value = false;
   }
 });
+
+watch(loadableOptions, loadUntilScrollable);
 
 watch(isOpen, (newValue) => {
   if (newValue) {

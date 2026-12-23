@@ -10,9 +10,10 @@
 export const MIN_WIDTH = 240;
 
 /**
- * Height of a single option element in pixels
+ * Nominal height of a single option element in pixels
  *
- * Used for calculating max height and lazy loading buffer.
+ * Sizes the viewport margin of the max height, and stands in for the rendered row height in the
+ * lazy loading buffer when no option row is rendered to measure.
  */
 export const OPTIONS_HEIGHT = 20;
 
