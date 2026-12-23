@@ -21,6 +21,8 @@ type FloatingPlacement = NonNullable<FloatingConfig['placement']>
  *  - legacy/deprecated props for backward compatibility with code written
  *    against @vuepic/vue-datepicker v8. These are transparently remapped
  *    to the v12 API inside FzDatepicker.vue.
+ *
+ * @deprecated Use `FzDatepickerProps` from `@fiscozen/date` instead.
  */
 interface FzDatepickerProps extends Omit<RootProps, 'flow' | 'locale'> {
   /** Custom FzInput props forwarded to the inner input element */

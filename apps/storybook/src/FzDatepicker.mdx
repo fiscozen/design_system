@@ -19,15 +19,17 @@ Date and date-range picker for the Fiscozen design system, built on top of [VueD
 ## Installation
 
 ```bash
-npm install @fiscozen/datepicker
+npm install @fiscozen/date
 ```
+
+> ⚠️ **`@fiscozen/datepicker` is deprecated.** `FzDatepicker` moved to `@fiscozen/date` with its props, events and slots unchanged: replace the package in the import. The old package stays on npm for backward compatibility, without new features or fixes.
 
 ## Basic Usage
 
 ```vue
 <script setup>
 import { ref } from 'vue'
-import { FzDatepicker } from '@fiscozen/datepicker'
+import { FzDatepicker } from '@fiscozen/date'
 
 const date = ref()
 </script>
@@ -498,7 +500,7 @@ Adding `clearable` shows a ✕ button when the input has a value. The ✕ icon c
 ```vue
 <script setup>
 import { ref } from 'vue'
-import { FzDatepicker } from '@fiscozen/datepicker'
+import { FzDatepicker } from '@fiscozen/date'
 
 const range = ref()
 </script>
@@ -724,6 +726,7 @@ Use `inputAttrs.name` to set the input's `name` attribute so form helpers (e.g. 
 
 ## Related Components
 
+- **FzDate**: Shows a date as `22 dic 2025`. `dd/MM/yyyy` is the format the user types in the picker, not the one a page shows
 - **FzInput**: The inner input element used by the datepicker
 - **FzButton**: Renders the "Cancella" / "Seleziona" action buttons in the `#action-buttons` slot
 - **FzIcon**: Renders the calendar/overlay nav arrows, the inline time-picker chevrons, and the clock/calendar toggle icons

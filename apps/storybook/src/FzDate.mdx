@@ -1,0 +1,93 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Documentation/Data/FzDate" />
+
+# FzDate
+
+Shows a date in Italian, as `22 dic 2025`. Use it wherever a page shows a date, instead of formatting one by hand; `formatDate` gives the same text where a component takes a string.
+
+## Installation
+
+```bash
+npm install @fiscozen/date
+```
+
+## Basic Usage
+
+```vue
+<script setup>
+import { FzDate } from '@fiscozen/date'
+</script>
+
+<template>
+  <p>Emessa il <FzDate value="2025-12-22" /></p>
+</template>
+```
+
+The text inherits the typography around it.
+
+## Props
+
+<table>
+  <thead>
+    <tr>
+      <th>Prop</th>
+      <th>Type</th>
+      <th>Default</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>value</code></td>
+      <td><code>Date | string | null | undefined</code></td>
+      <td><strong>required</strong></td>
+      <td>The date to show: a <code>Date</code>, or an ISO 8601 string (<code>2025-12-22</code>, <code>2025-12-22T10:30:00+01:00</code>)</td>
+    </tr>
+    <tr>
+      <td><code>format</code></td>
+      <td><code>'medium' | 'numeric'</code></td>
+      <td><code>'medium'</code></td>
+      <td><code>medium</code> writes <code>22 dic 2025</code>, <code>numeric</code> writes <code>22/12/2025</code></td>
+    </tr>
+  </tbody>
+</table>
+
+### Which format
+
+- **Frontoffice**: always the default. The design principles ask for `22 dic 2025` (`FO-PAT-FORMATO-DATA`).
+- **Backoffice**: the default too, unless the page needs `numeric`, for example a dense table read side by side with a bank statement. No design principle asks for a format there.
+
+## formatDate
+
+For the components that take text rather than a slot:
+
+```vue
+<script setup>
+import { FzDisplayField } from '@fiscozen/displayfield'
+import { formatDate } from '@fiscozen/date'
+</script>
+
+<template>
+  <FzDisplayField label="Data di emissione" :value="formatDate(invoice.issuedOn)" />
+</template>
+```
+
+`formatDate(value, format?)` takes the same values and formats as the props of `FzDate`, and returns a string.
+
+## Which day is shown
+
+- An instant (a `Date`, or a string with an offset) is shown on its **Italian** day, wherever the browser is: `2025-12-22T23:30:00Z` is `23 dic 2025`.
+- A string without an offset keeps the day it is written with.
+- `null`, `undefined` and an empty string show nothing: `FzDate` renders no element, `formatDate` returns `''`.
+- Any other string shows nothing and logs a console warning. `02/12/2026` is 2 December in Italy and 12 February for `new Date()`: convert it to `2026-12-02` first.
+
+## Accessibility
+
+- Renders a `<time>` whose `datetime` attribute carries the date in a machine-readable form
+- The default format writes the month as a word, so day and month cannot be swapped when reading it
+
+## Related Components
+
+- **FzDatepicker**: Picks a date. Its input keeps `dd/MM/yyyy`, the format the user types
+- **FzDisplayField**: Shows a label with a value

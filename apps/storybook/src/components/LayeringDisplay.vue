@@ -134,7 +134,7 @@
 <script setup lang="ts">
   import { ref } from 'vue'
   import { FzButton } from '@fiscozen/button'
-  import { FzDatepicker } from '@fiscozen/datepicker'
+  import { FzDatepicker } from '@fiscozen/date'
   import { FzConfirmDialog } from '@fiscozen/dialog'
   import { FzNavbar } from '@fiscozen/navbar'
   import { FzSelect } from '@fiscozen/select'

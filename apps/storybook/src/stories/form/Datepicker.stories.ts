@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fn, userEvent, within, waitFor } from 'storybook/test'
-import { FzDatepicker } from '@fiscozen/datepicker'
+import { FzDatepicker } from '@fiscozen/date'
 import { ref } from 'vue'
 import { LABEL_ASIDE, LONG_FIELD_LABEL, verifyLabelAsideFields, verifyTruncatedLabelRow } from '../test-utils'
 
