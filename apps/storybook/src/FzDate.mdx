@@ -82,6 +82,24 @@ import { formatDate } from '@fiscozen/date'
 - `null`, `undefined` and an empty string show nothing: `FzDate` renders no element, `formatDate` returns `''`.
 - Any other string shows nothing and logs a console warning. `02/12/2026` is 2 December in Italy and 12 February for `new Date()`: convert it to `2026-12-02` first.
 
+### A day picked in FzDatepicker
+
+By default the picker emits a `Date`: the picked day at the browser's current time. Outside Italy that instant can fall on another Italian day. Bind the picker with `modelType="yyyy-MM-dd"` and show the string it emits:
+
+```vue
+<script setup>
+import { ref } from 'vue'
+import { FzDate, FzDatepicker } from '@fiscozen/date'
+
+const paidOn = ref('2025-12-22')
+</script>
+
+<template>
+  <FzDatepicker v-model="paidOn" modelType="yyyy-MM-dd" :inputProps="{ label: 'Data di pagamento' }" />
+  <p>Pagata il <FzDate :value="paidOn" /></p>
+</template>
+```
+
 ## Accessibility
 
 - Renders a `<time>` whose `datetime` attribute carries the date in a machine-readable form
