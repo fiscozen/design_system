@@ -42,7 +42,7 @@ The text inherits the typography around it.
       <td><code>value</code></td>
       <td><code>Date | string | null | undefined</code></td>
       <td><strong>required</strong></td>
-      <td>The date to show: a <code>Date</code>, or an ISO 8601 string (<code>2025-12-22</code>, <code>2025-12-22T10:30:00+01:00</code>)</td>
+      <td>The date to show: a <code>Date</code>, or an ISO 8601 string (<code>2025-12-22</code>, <code>2025-12-22T10:30:00+01:00</code>) in the <a href="#accepted-strings">accepted form</a></td>
     </tr>
     <tr>
       <td><code>format</code></td>
@@ -74,6 +74,10 @@ import { formatDate } from '@fiscozen/date'
 ```
 
 `formatDate(value, format?)` takes the same values and formats as the props of `FzDate`, and returns a string.
+
+## Accepted strings
+
+`YYYY-MM-DD`, optionally followed by `THH:mm[:ss[.fraction]]` and then by `Z` or `±HH:MM`. Other ISO 8601 forms, such as `20251222` or the offset `+01`, are refused.
 
 ## Which day is shown
 
