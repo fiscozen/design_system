@@ -3474,4 +3474,48 @@ describe("FzSelect", () => {
       wrapper.unmount();
     });
   });
+
+  describe("Vue warnings", () => {
+    it("opens text-only options without any component warning", async () => {
+      const warnings: string[] = [];
+      const wrapper = mount(FzSelect, {
+        props: {
+          modelValue: "",
+          options: [
+            { value: "option1", label: "Option 1" },
+            { value: "option2", label: "Option 2" },
+          ],
+        },
+        global: {
+          config: { warnHandler: (message) => warnings.push(message) },
+        },
+      });
+
+      await wrapper.find('button[test-id="fzselect-opener"]').trigger("click");
+
+      expect(document.querySelectorAll('button[role="option"]')).toHaveLength(2);
+      expect(warnings).toEqual([]);
+      wrapper.unmount();
+    });
+
+    it("opens text-only options without the toRefs() reactivity warning", async () => {
+      const warn = vi.spyOn(console, "warn");
+      const wrapper = mount(FzSelect, {
+        props: {
+          modelValue: "",
+          options: [
+            { value: "option1", label: "Option 1" },
+            { value: "option2", label: "Option 2" },
+          ],
+        },
+      });
+
+      await wrapper.find('button[test-id="fzselect-opener"]').trigger("click");
+
+      expect(warn).not.toHaveBeenCalledWith(
+        "[Vue warn] toRefs() expects a reactive object but received a plain one.",
+      );
+      wrapper.unmount();
+    });
+  });
 });

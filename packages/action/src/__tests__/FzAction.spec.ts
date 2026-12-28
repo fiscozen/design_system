@@ -989,6 +989,17 @@ describe('FzAction', () => {
       })
       expect(wrapper.exists()).toBe(true)
     })
+
+    it('mounts a text-only button without any Vue warning', () => {
+      const warnings: string[] = []
+
+      mount(FzAction, {
+        props: { type: 'action', variant: 'textLeft', label: 'Option 1' },
+        global: { config: { warnHandler: (message) => warnings.push(message) } }
+      })
+
+      expect(warnings).toEqual([])
+    })
   })
 
   // ============================================

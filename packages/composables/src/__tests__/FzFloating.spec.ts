@@ -137,4 +137,15 @@ describe('FzFloating', () => {
 
     expect(wrapper.get('[data-testid="opener"]').element.parentElement?.classList).toContain('min-w-0')
   })
+
+  it('mounts without a reactivity warning on the console', () => {
+    const warn = vi.spyOn(console, 'warn')
+
+    mount(FzFloating, {
+      props: { isOpen: true },
+      slots: { opener: '<button>opener</button>', default: '<div>content</div>' }
+    })
+
+    expect(warn).not.toHaveBeenCalled()
+  })
 })
