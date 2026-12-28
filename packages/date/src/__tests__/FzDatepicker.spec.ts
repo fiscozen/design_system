@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { defineComponent, h, ref } from 'vue'
 import { FzDatepicker } from '..'
 
 // ============================================
@@ -1977,6 +1977,385 @@ describe('calendar height budget (LIB-2814)', () => {
     expect(events).toContain('resize')
     expect(events).toContain('scroll')
     expect(document.documentElement.style.getPropertyValue(VAR)).toBe('')
+    removed.mockRestore()
+  })
+})
+
+describe('typing a date from the keyboard', () => {
+  const mounted: VueWrapper[] = []
+
+  /**
+   * Mounts the picker inside a parent that owns the v-model, as an app does, with a button
+   * after it to leave the field towards. `updates` records every value the picker emits.
+   */
+  const mountTypingPicker = (props: Record<string, unknown> = {}) => {
+    const model = ref<unknown>(props.modelValue ?? null)
+    const updates: unknown[] = []
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h('div', [
+            h(FzDatepicker, {
+              inputProps: { label: 'Data' },
+              ...props,
+              modelValue: model.value,
+              'onUpdate:modelValue': (value: unknown) => {
+                updates.push(value)
+                model.value = value
+              }
+            }),
+            h('button', { id: 'after-picker' }, 'Avanti')
+          ])
+      }),
+      { attachTo: document.body }
+    )
+    mounted.push(wrapper)
+    const input = wrapper.find('input').element as HTMLInputElement
+    const after = wrapper.find('#after-picker').element as HTMLButtonElement
+    return { input, after, updates }
+  }
+
+  const nextFrame = () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    requestAnimationFrame(() => resolve())
+    return promise
+  }
+
+  /** VueDatePicker moves focus two animation frames after the calendar opens. */
+  const settle = async () => {
+    await nextFrame()
+    await nextFrame()
+    await nextFrame()
+    await flushPromises()
+  }
+
+  /** Types one key at a time into whatever element has focus, as a keyboard does. */
+  const typeKeys = async (text: string) => {
+    for (const key of text) {
+      const target = document.activeElement
+      if (target instanceof HTMLInputElement) {
+        target.value += key
+        target.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      await settle()
+    }
+  }
+
+  /**
+   * Dispatches the events a browser fires for `key` on the focused element: keypress only for
+   * Enter, the one non-character key that has one.
+   */
+  const pressKey = async (key: string) => {
+    const target = document.activeElement ?? document.body
+    const init = { key, code: key, bubbles: true, cancelable: true }
+    const keydown = new KeyboardEvent('keydown', init)
+    target.dispatchEvent(keydown)
+    if (key === 'Enter') target.dispatchEvent(new KeyboardEvent('keypress', init))
+    target.dispatchEvent(new KeyboardEvent('keyup', init))
+    await settle()
+    return keydown
+  }
+
+  const enterWithTab = async (input: HTMLInputElement) => {
+    input.focus()
+    await settle()
+  }
+
+  const enterWithClick = async (input: HTMLInputElement) => {
+    input.focus()
+    input.click()
+    await settle()
+  }
+
+  const leaveField = async (after: HTMLButtonElement) => {
+    after.focus()
+    await settle()
+  }
+
+  // A day is looked up in the month of the model value. Vue drops a DOM event whose timestamp
+  // is not newer than its listener, so a frozen fake clock would swallow the clicks.
+  const calendarDay = (label: string) =>
+    document.querySelector<HTMLElement>(`.dp__menu [role="gridcell"][aria-label="${label}"]`)
+
+  /** `[year, month, day]` of an emitted date; `null` for the open end of a partial range. */
+  const dayOf = (value: unknown) => {
+    if (value === null) return null
+    const date = value as Date
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+  }
+
+  // Tests above leave their pickers mounted with the calendar open in <body>, and a calendar
+  // left behind can still take focus a few frames later.
+  beforeEach(() => {
+    document.body.replaceChildren()
+  })
+
+  afterEach(() => {
+    while (mounted.length) mounted.pop()!.unmount()
+  })
+
+  it('shows and emits the typed date after entering the field with Tab', async () => {
+    const { input, updates } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('10/01/2026')
+
+    expect(input.value).toBe('10/01/2026')
+    expect(updates).toHaveLength(1)
+    expect(dayOf(updates[0])).toEqual([2026, 1, 10])
+  })
+
+  it('shows and emits the typed date after entering the field with a click', async () => {
+    const { input, updates } = mountTypingPicker()
+
+    await enterWithClick(input)
+    await typeKeys('10/01/2026')
+
+    expect(input.value).toBe('10/01/2026')
+    expect(updates).toHaveLength(1)
+    expect(dayOf(updates[0])).toEqual([2026, 1, 10])
+  })
+
+  it('keeps focus in the field while the calendar opens', async () => {
+    const { input } = mountTypingPicker()
+
+    await enterWithClick(input)
+    await typeKeys('1')
+
+    expect(document.querySelector('.dp__menu')).not.toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('emits a typed date in the valueFormat', async () => {
+    const { input, updates } = mountTypingPicker({ valueFormat: 'yyyy-MM-dd' })
+
+    await enterWithTab(input)
+    await typeKeys('10/01/2026')
+
+    expect(updates).toEqual(['2026-01-10'])
+  })
+
+  it('never emits a partial date while typing', async () => {
+    const { input, updates } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('1')
+    expect(input.value).toBe('1')
+    await typeKeys('0/01')
+
+    expect(input.value).toBe('10/01')
+    expect(updates).toEqual([])
+  })
+
+  it('does not submit a partial date on Enter', async () => {
+    const { input, updates } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('10/01')
+    await pressKey('Enter')
+
+    expect(input.value).toBe('10/01')
+    expect(updates).toEqual([])
+  })
+
+  it('does not submit a partial date on Tab', async () => {
+    const { input, after, updates } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('10/01')
+    await pressKey('Tab')
+    await leaveField(after)
+
+    expect(updates).toEqual([])
+  })
+
+  it('shows the saved date again when the field is left with a partial date', async () => {
+    const { input, after, updates } = mountTypingPicker({ modelValue: new Date(2026, 0, 5) })
+
+    await enterWithTab(input)
+    input.value = ''
+    await typeKeys('10/01')
+    await leaveField(after)
+
+    expect(input.value).toBe('05/01/2026')
+    expect(updates).toEqual([])
+  })
+
+  it('does not turn an impossible date into another date', async () => {
+    const { input, after, updates } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('31/02/2026')
+    expect(input.value).toBe('31/02/2026')
+    await pressKey('Enter')
+    await leaveField(after)
+
+    expect(updates).toEqual([])
+    expect(input.value).toBe('')
+  })
+
+  it('submits a typed date on Enter when autoApply is off', async () => {
+    const { input, updates } = mountTypingPicker({ autoApply: false })
+
+    await enterWithTab(input)
+    await typeKeys('10/01/2026')
+    expect(updates).toEqual([])
+    await pressKey('Enter')
+
+    // FzDatepicker hands VueDatePicker both the keypress and the keyup of Enter, and each
+    // submits the typed date.
+    expect(updates.map(dayOf)).toEqual([
+      [2026, 1, 10],
+      [2026, 1, 10]
+    ])
+  })
+
+  it('submits a typed date on Tab when autoApply is off', async () => {
+    const { input, after, updates } = mountTypingPicker({ autoApply: false })
+
+    await enterWithTab(input)
+    await typeKeys('10/01/2026')
+    await pressKey('Tab')
+    await leaveField(after)
+
+    expect(updates).toHaveLength(1)
+    expect(dayOf(updates[0])).toEqual([2026, 1, 10])
+  })
+
+  it('still picks a date clicked in the calendar', async () => {
+    const { input, updates } = mountTypingPicker({ modelValue: new Date(2026, 0, 5) })
+
+    await enterWithClick(input)
+    calendarDay('giovedì 15 gennaio 2026')!.click()
+    await settle()
+
+    expect(updates).toHaveLength(1)
+    expect(dayOf(updates[0])).toEqual([2026, 1, 15])
+    expect(input.value).toBe('15/01/2026')
+  })
+
+  it('moves focus from the field to the selected day with ArrowDown', async () => {
+    const { input } = mountTypingPicker({ modelValue: new Date(2026, 0, 10) })
+
+    await enterWithClick(input)
+    await pressKey('ArrowDown')
+
+    expect(document.activeElement).toBe(calendarDay('sabato 10 gennaio 2026'))
+  })
+
+  it('opens the calendar and focuses it with ArrowDown after entering with Tab', async () => {
+    const { input } = mountTypingPicker({ modelValue: new Date(2026, 0, 10) })
+
+    await enterWithTab(input)
+    await pressKey('ArrowDown')
+
+    expect(document.activeElement).toBe(calendarDay('sabato 10 gennaio 2026'))
+  })
+
+  it('leaves ArrowLeft to move the caret in the field while the calendar is open', async () => {
+    const { input } = mountTypingPicker()
+
+    await enterWithClick(input)
+    const keydown = await pressKey('ArrowLeft')
+
+    expect(keydown.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('lets a pointer pressed on the calendar keep focus there', async () => {
+    const { input } = mountTypingPicker({ modelValue: new Date(2026, 0, 10) })
+
+    await enterWithClick(input)
+    const day = calendarDay('giovedì 15 gennaio 2026')!
+    day.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    day.focus()
+
+    expect(document.activeElement).toBe(day)
+  })
+
+  it('closes the calendar with Escape and shows the saved date again', async () => {
+    const { input, updates } = mountTypingPicker({ modelValue: new Date(2026, 0, 5) })
+
+    await enterWithTab(input)
+    input.value = ''
+    await typeKeys('10/0')
+    await pressKey('Escape')
+
+    expect(document.querySelector('.dp__menu')).toBeNull()
+    expect(input.value).toBe('05/01/2026')
+    expect(updates).toEqual([])
+  })
+
+  it('drops a partial date when focus leaves the field for nothing focusable', async () => {
+    const { input } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('10/0')
+    input.blur()
+    await settle()
+
+    expect(document.querySelector('.dp__menu')).toBeNull()
+    expect(input.value).toBe('')
+  })
+
+  it('keeps the typed text when a pointer is pressed on the calendar outside a day', async () => {
+    const { input } = mountTypingPicker()
+
+    await enterWithTab(input)
+    await typeKeys('10/0')
+    document.querySelector('.dp__menu')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    input.blur()
+    await settle()
+
+    expect(document.querySelector('.dp__menu')).not.toBeNull()
+    expect(input.value).toBe('10/0')
+  })
+
+  it('emits a typed range only with whole dates', async () => {
+    const { input, updates } = mountTypingPicker({ range: true })
+
+    await enterWithTab(input)
+    await typeKeys('01/01/2026 - 05/01/2026')
+
+    expect(input.value).toBe('01/01/2026 - 05/01/2026')
+    // The first date alone is a range still open at the end; `01/01/2026` and `01/01/2026 `
+    // both carry it.
+    expect(updates.map((range) => (range as Date[]).map(dayOf))).toEqual([
+      [[2026, 1, 1], null],
+      [[2026, 1, 1], null],
+      [
+        [2026, 1, 1],
+        [2026, 1, 5]
+      ]
+    ])
+  })
+
+  it('emits typed multiple dates only with whole dates', async () => {
+    const { input, updates } = mountTypingPicker({ multiDates: true })
+
+    await enterWithTab(input)
+    await typeKeys('01/01/2026; 05/01/2026')
+
+    expect(input.value).toBe('01/01/2026; 05/01/2026')
+    expect(updates.map((dates) => (dates as Date[]).map(dayOf))).toEqual([
+      [[2026, 1, 1]],
+      [
+        [2026, 1, 1],
+        [2026, 1, 5]
+      ]
+    ])
+  })
+
+  it('stops guarding the field focus when unmounted with the calendar open', async () => {
+    const { input } = mountTypingPicker()
+    await enterWithClick(input)
+    const removed = vi.spyOn(document, 'removeEventListener')
+
+    mounted.pop()!.unmount()
+
+    expect(removed.mock.calls.map(([event]) => event)).toEqual(
+      expect.arrayContaining(['focusin', 'pointerdown'])
+    )
     removed.mockRestore()
   })
 })

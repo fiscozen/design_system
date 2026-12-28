@@ -11,8 +11,7 @@
   "ignore": [
     "@fiscozen/storybook",
     "@fiscozen/typeahead",
-    "@fiscozen/navlist",
-    "@fiscozen/datepicker"
+    "@fiscozen/navlist"
   ],
   "___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH": {
     "onlyUpdatePeerDependentsWhenOutOfRange": true

@@ -117,6 +117,12 @@ This pattern follows the same approach used by `FzCurrencyInput`.
 
 VueDatePicker reads `floating.placement` once during setup and passes a plain value (not a ref) to `useFloating`. To make placement changes reactive, the component forces a remount via `:key="floatingKey"` whenever the floating config changes.
 
+### Typed Text and Focus
+
+VueDatePicker reads every partial text with the format cut to the text's length (`1` is the 1st of the current month) and, with `autoApply`, saves that date at once. FzDatepicker therefore keeps what the user types in `typedText` and hands it to VueDatePicker only once every date in it is written in full (`isTextComplete`); Enter and Tab reach VueDatePicker under the same condition. Leaving the field, closing the calendar or saving a value drops `typedText`, so the field shows the saved value again.
+
+With `arrowNavigation`, VueDatePicker moves focus into the calendar as soon as it opens, and the keys typed afterwards land there. While the calendar is open, `keepFocusInField` sends that focus back to the field, unless the user pressed ArrowDown in the field or a pointer on the calendar. ArrowDown moves focus to the selected day, where VueDatePicker's arrow navigation takes over.
+
 ## Adding Features
 
 ### Step 1: Update Types

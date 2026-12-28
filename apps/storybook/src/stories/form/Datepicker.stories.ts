@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fn, userEvent, within, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, within, waitFor, type Mock } from 'storybook/test'
 import { FzDatepicker } from '@fiscozen/date'
 import { ref } from 'vue'
 import { LABEL_ASIDE, LONG_FIELD_LABEL, verifyLabelAsideFields, verifyTruncatedLabelRow } from '../test-utils'
@@ -157,6 +157,27 @@ const getCalendar = () => {
   }
   return calendar
 }
+
+/** Waits for the frames in which VueDatePicker moves focus once the calendar has opened. */
+const nextFrames = async () => {
+  for (let frame = 0; frame < 3; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+}
+
+/** Types `text` one key at a time, letting the page react between keys as a person typing does. */
+const typeKeyByKey = async (text: string) => {
+  for (const key of text) {
+    await userEvent.keyboard(key)
+    await nextFrames()
+  }
+}
+
+/**
+ * The distinct values an `update:modelValue` spy received. The Template reports each emit to
+ * the spy twice (through `v-bind="args"` and through `handleUpdate`).
+ */
+const savedValues = (spy: unknown) => [...new Set((spy as Mock).mock.calls.map(([value]) => value))]
 
 // ============================================
 // TEMPLATE
@@ -1104,6 +1125,131 @@ export const KeyboardNavigation: Story = {
 
       // Tab should move focus
       await expect(document.activeElement).not.toBe(initialFocus)
+    })
+  }
+}
+
+export const TypedDateAfterTab: Story = {
+  ...Template,
+  args: {
+    valueFormat: 'yyyy-MM-dd',
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText(/datepicker label/i) as HTMLInputElement
+
+    await step('Enter the field with Tab', async () => {
+      await userEvent.tab()
+      await expect(input).toHaveFocus()
+    })
+
+    await step('A partial date stays as typed and is not saved', async () => {
+      await typeKeyByKey('10/01')
+      await expect(input).toHaveValue('10/01')
+      await expect(input).toHaveFocus()
+      await expect(args['onUpdate:modelValue']).not.toHaveBeenCalled()
+    })
+
+    await step('The whole date is shown and saved as typed', async () => {
+      await typeKeyByKey('/2026')
+      await expect(input).toHaveValue('10/01/2026')
+      await expect(canvas.getByTestId('date-value')).toHaveTextContent('2026-01-10')
+      await expect(savedValues(args['onUpdate:modelValue'])).toEqual(['2026-01-10'])
+    })
+  }
+}
+
+export const TypedDateAfterClick: Story = {
+  ...Template,
+  args: {
+    valueFormat: 'yyyy-MM-dd',
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText(/datepicker label/i) as HTMLInputElement
+
+    await step('Click the field: the calendar opens and focus stays in the field', async () => {
+      await openCalendar(canvas)
+      await nextFrames()
+      await expect(input).toHaveFocus()
+    })
+
+    await step('The typed date is shown and saved as typed', async () => {
+      await typeKeyByKey('10/01/2026')
+      await expect(input).toHaveValue('10/01/2026')
+      await expect(canvas.getByTestId('date-value')).toHaveTextContent('2026-01-10')
+      await expect(savedValues(args['onUpdate:modelValue'])).toEqual(['2026-01-10'])
+    })
+  }
+}
+
+export const TypedIncompleteDate: Story = {
+  render: (args) => ({
+    components: { FzDatepicker },
+    setup: () => ({ args }),
+    template: `
+    <FzDatepicker v-bind="args" />
+    <button type="button">Campo successivo</button>
+    `
+  }),
+  args: {
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText(/datepicker label/i) as HTMLInputElement
+
+    await step('An impossible date is not turned into another date', async () => {
+      await userEvent.tab()
+      await typeKeyByKey('31/02/2026')
+      await userEvent.keyboard('{Enter}')
+      await expect(input).toHaveValue('31/02/2026')
+      await userEvent.tab()
+      await expect(input).toHaveValue('')
+      await expect(args['onUpdate:modelValue']).not.toHaveBeenCalled()
+    })
+
+    await step('Leaving the field with a partial date saves nothing', async () => {
+      await userEvent.tab({ shift: true })
+      await typeKeyByKey('1')
+      await userEvent.tab()
+      await expect(input).toHaveValue('')
+      await expect(args['onUpdate:modelValue']).not.toHaveBeenCalled()
+    })
+  }
+}
+
+export const ArrowNavigationFromField: Story = {
+  ...Template,
+  args: {
+    valueFormat: 'yyyy-MM-dd',
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText(/datepicker label/i) as HTMLInputElement
+
+    await step('Type a date', async () => {
+      await userEvent.tab()
+      await typeKeyByKey('15/01/2025')
+      await expect(args['onUpdate:modelValue']).toHaveBeenLastCalledWith('2025-01-15')
+    })
+
+    await step('ArrowDown moves focus to the selected day', async () => {
+      await userEvent.keyboard('{ArrowDown}')
+      await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute('aria-label', 'mercoledì 15 gennaio 2025')
+      )
+    })
+
+    await step('ArrowRight moves to the next day and Enter picks it', async () => {
+      await userEvent.keyboard('{ArrowRight}')
+      await expect(document.activeElement).toHaveAttribute('aria-label', 'giovedì 16 gennaio 2025')
+      await userEvent.keyboard('{Enter}')
+      await expect(args['onUpdate:modelValue']).toHaveBeenLastCalledWith('2025-01-16')
+      await waitFor(() => expect(input).toHaveValue('16/01/2025'))
     })
   }
 }
