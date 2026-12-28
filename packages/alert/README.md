@@ -28,6 +28,8 @@ From the repo root: install dependencies with `pnpm install`. Run unit tests wit
 
 **Environment and padding**: Root div gets `p-6` only in backoffice. Inner `FzContainer` uses `p-6` (backoffice) or `p-12` (frontoffice).
 
+**Right icon button label**: The single `FzIconButton` on the right is either the accordion toggle or the close button, and `rightIconAriaLabel` follows `rightIconName`. On an accordion (dismissible or not) it gets `collapseAriaLabel` (default `'Comprimi avviso'`) while open and `expandAriaLabel` (default `'Espandi avviso'`) while closed; otherwise, on a dismissible alert, `closeAriaLabel` (default `'Chiudi avviso'`). `FzIconButton` falls back to an empty `aria-label` when none is passed, so every branch needs a label.
+
 ### Testing
 
 - Unit tests: `pnpm --filter @fiscozen/alert test:unit` (or `test:unit --run -u` to update snapshots).

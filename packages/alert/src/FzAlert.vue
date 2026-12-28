@@ -22,7 +22,10 @@ const props = withDefaults(defineProps<AlertProps>(), {
   alertStyle: 'default',
   defaultOpen: true,
   showButtonAction: true,
-  environment: 'frontoffice'
+  environment: 'frontoffice',
+  closeAriaLabel: 'Chiudi avviso',
+  expandAriaLabel: 'Espandi avviso',
+  collapseAriaLabel: 'Comprimi avviso'
 })
 
 const emit = defineEmits(['fzAlert:click', 'fzAlert:dismiss'])
@@ -111,6 +114,12 @@ const collapseIcon = computed(() => (isOpen.value ? 'angle-up' : 'angle-down'))
 const rightIconName = computed(() => {
   if (safeVariant.value === 'accordion') return collapseIcon.value
   if (props.isDismissible) return 'xmark'
+})
+const rightIconAriaLabel = computed(() => {
+  if (safeVariant.value === 'accordion') {
+    return isOpen.value ? props.collapseAriaLabel : props.expandAriaLabel
+  }
+  return props.closeAriaLabel
 })
 /** True when description area should be visible. Used together with default slot so we don't render an empty paragraph. */
 const showDescription = computed(() => {
@@ -205,6 +214,7 @@ const handleClick = () => {
       v-if="hasRightIcon"
       :iconName="rightIconName!"
       :environment="safeEnvironment"
+      :ariaLabel="rightIconAriaLabel"
       variant="invisible"
       @click.stop="handleRightIconClick"
     />

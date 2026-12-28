@@ -126,6 +126,24 @@ import { FzAlert } from '@fiscozen/alert'
       <td>Shows close icon and enables dismiss. Ignored when variant is text.</td>
     </tr>
     <tr>
+      <td><code>closeAriaLabel</code></td>
+      <td><code>string</code></td>
+      <td><code>'Chiudi avviso'</code></td>
+      <td>Accessible name of the close button of a dismissible alert.</td>
+    </tr>
+    <tr>
+      <td><code>expandAriaLabel</code></td>
+      <td><code>string</code></td>
+      <td><code>'Espandi avviso'</code></td>
+      <td>Accessible name of the accordion toggle button while the alert is collapsed.</td>
+    </tr>
+    <tr>
+      <td><code>collapseAriaLabel</code></td>
+      <td><code>string</code></td>
+      <td><code>'Comprimi avviso'</code></td>
+      <td>Accessible name of the accordion toggle button while the alert is expanded.</td>
+    </tr>
+    <tr>
       <td><code>defaultOpen</code></td>
       <td><code>boolean</code></td>
       <td><code>true</code></td>
@@ -186,6 +204,7 @@ import { FzAlert } from '@fiscozen/alert'
 
 - Use appropriate <code>tone</code> for semantics (e.g. error for critical messages).
 - Provide clear <code>buttonActionLabel</code> and <code>linkActionLabel</code> for screen readers.
+- The icon button on the right always has an accessible name: <code>closeAriaLabel</code> on a dismissible alert, <code>expandAriaLabel</code> / <code>collapseAriaLabel</code> on an accordion (following its open state, which also wins when the accordion is dismissible, since the button shows the chevron). The defaults are Italian; override them when the alert's context needs a more specific name.
 - Dismissible alerts should be announced; consider <code>aria-live</code> in the app for dynamic removal.
 
 ## Related components

@@ -1028,6 +1028,87 @@ describe('FzAlert', () => {
       })
     })
 
+    describe('Icon button accessible name', () => {
+      const iconButtonAriaLabel = (alert: VueWrapper<any>) =>
+        alert.findComponent({ name: 'FzIconButton' }).find('button').attributes('aria-label')
+
+      it('labels the close button "Chiudi avviso" by default', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', isDismissible: true }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Chiudi avviso')
+      })
+
+      it('labels the close button with closeAriaLabel', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', isDismissible: true, closeAriaLabel: 'Chiudi messaggio' }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Chiudi messaggio')
+      })
+
+      it('labels the toggle of an open accordion "Comprimi avviso" by default', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Comprimi avviso')
+      })
+
+      it('labels the toggle of a closed accordion "Espandi avviso" by default', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: false }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Espandi avviso')
+      })
+
+      it('labels the toggle of an open accordion with collapseAriaLabel', () => {
+        wrapper = mount(FzAlert, {
+          props: {
+            tone: 'info',
+            variant: 'accordion',
+            defaultOpen: true,
+            collapseAriaLabel: 'Nascondi dettagli'
+          }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Nascondi dettagli')
+      })
+
+      it('labels the toggle of a closed accordion with expandAriaLabel', () => {
+        wrapper = mount(FzAlert, {
+          props: {
+            tone: 'info',
+            variant: 'accordion',
+            defaultOpen: false,
+            expandAriaLabel: 'Mostra dettagli'
+          }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Mostra dettagli')
+      })
+
+      it('switches the toggle label when the accordion collapses', async () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true }
+        })
+
+        await wrapper.findComponent({ name: 'FzIconButton' }).find('button').trigger('click')
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Espandi avviso')
+      })
+
+      it('labels a dismissible accordion with the toggle label, matching its chevron icon', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Comprimi avviso')
+      })
+    })
+
     describe('Keyboard navigation', () => {
       it('should be focusable when accordion variant', () => {
         wrapper = mount(FzAlert, {
