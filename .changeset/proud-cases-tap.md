@@ -1,6 +1,5 @@
 ---
 "@fiscozen/date": patch
-"@fiscozen/datepicker": patch
 ---
 
 `FzDatepicker` saves a date typed from the keyboard as it is typed. Before, typing `10/01/2026` saved
@@ -13,5 +12,5 @@ the first day of the current month, and after a click in the field the keys wrot
 - Focus stays in the field when the calendar opens. ArrowDown moves it to the selected day, where
   the arrow keys move between days as before; Escape closes the calendar.
 
-Props, events and slots are unchanged. `@fiscozen/datepicker` is still deprecated: this fix is
-released there too because the apps still use it.
+Props, events and slots are unchanged. `@fiscozen/datepicker` is deprecated and keeps the old
+behaviour: the apps get the fix when they move to `@fiscozen/date`.

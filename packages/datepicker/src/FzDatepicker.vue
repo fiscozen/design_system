@@ -4,7 +4,7 @@
  *
  * @deprecated Use `FzDatepicker` from `@fiscozen/date` instead: same component, same props,
  * events and slots. The package remains published for backward compatibility but receives no
- * new features, and fixes only for dates saved wrong.
+ * new features or fixes.
  *
  * Wraps `@vuepic/vue-datepicker` with Fiscozen-branded styling, FzInput
  * integration, and legacy v8-prop mapping. The calendar menu is teleported
@@ -39,7 +39,7 @@ import { FzButton } from '@fiscozen/button'
 import { FzIcon } from '@fiscozen/icons'
 import { FzInput, FzInputProps } from '@fiscozen/input'
 import { it } from 'date-fns/locale'
-import { format, isValid, parse } from 'date-fns'
+import { format } from 'date-fns'
 import '@vuepic/vue-datepicker/dist/main.css'
 
 const props = withDefaults(defineProps<FzDatepickerProps>(), {
@@ -189,8 +189,6 @@ const observeMenu = () => {
 }
 
 const handleMenuOpen = () => {
-  isCalendarOpen.value = true
-  guardFieldFocus()
   // Applied synchronously on open: the menu is about to be shown, so it must not render
   // once unbounded and settle a frame later.
   applyMenuHeightBudget()
@@ -219,17 +217,11 @@ const stopTrackingMenuHeight = () => {
 }
 
 const handleMenuClosed = () => {
-  isCalendarOpen.value = false
-  typedText.value = null
-  stopGuardingFieldFocus()
   stopTrackingMenuHeight()
   emit('closed')
 }
 
-onBeforeUnmount(() => {
-  stopGuardingFieldFocus()
-  stopTrackingMenuHeight()
-})
+onBeforeUnmount(stopTrackingMenuHeight)
 
 /**
  * Re-emits VueDatePicker's `flow-step` event to consumers of FzDatepicker.
@@ -275,21 +267,12 @@ const stableInputAttrs = computed(() => {
   return attrs
 })
 
-/**
- * The separator between the two dates of a range typed in the field, set explicitly on the
- * text-input config so that `typedDates` splits the text the way VueDatePicker does.
- */
-const RANGE_SEPARATOR = ' - '
-
-const textInputFormat = computed(() =>
-  typeof props.format === 'string' ? props.format : 'dd/MM/yyyy'
-)
-
 const stableTextInput = computed<
   boolean | Partial<import('@vuepic/vue-datepicker').TextInputConfig>
 >(() => {
   if (!props.textInput) return false
-  return { format: textInputFormat.value, rangeSeparator: RANGE_SEPARATOR }
+  const fmt = typeof props.format === 'string' ? props.format : 'dd/MM/yyyy'
+  return { format: fmt }
 })
 
 const stableFloating = computed(() => {
@@ -532,7 +515,6 @@ const emit = defineEmits<{
  * formatting so consumers receive a string instead of a Date object.
  */
 const handleModelValueUpdate = (e: any) => {
-  typedText.value = null
   emit(
     'update:model-value',
     props.valueFormat && e instanceof Date ? format(e, props.valueFormat) : e
@@ -578,163 +560,16 @@ const handlePaste = (
   closeMenu()
 }
 
-/**
- * What the user is typing, shown in the field instead of VueDatePicker's text until it is
- * dropped: when a value is saved, when the calendar closes, when focus leaves the field.
- */
-const typedText = ref<string | null>(null)
-
-const isCalendarOpen = ref(false)
-
-/**
- * Whether `text` is one date written in full in the field's format, such as `10/01/2026`.
- *
- * VueDatePicker reads a partial text with the format cut to the text's length, so `1` is the
- * 1st of the current month and `10/01/202` a day in the year 202, and with `autoApply` it
- * saves that date at once. Writing the parsed date back in the full format and comparing it
- * with the text rejects both, and an impossible date such as `31/02/2026` does not parse.
- */
-const isWholeDate = (text: string) => {
-  const options = { locale: stableLocale.value }
-  const parsed = parse(text, textInputFormat.value, new Date(), options)
-  return isValid(parsed) && format(parsed, textInputFormat.value, options) === text
-}
-
-/** The dates written in the field, split as VueDatePicker splits them. */
-const typedDates = (text: string) => {
-  if (props.range) return text.split(RANGE_SEPARATOR)
-  if (props.multiDates) return text.split(';')
-  return [text]
-}
-
-/**
- * Whether VueDatePicker may read `text`: only an empty field or whole dates reach it, so it
- * never turns a partial or impossible date into another one. An empty slot between separators
- * is held back too, since VueDatePicker reads it as today.
- */
-const isTextComplete = (text: string) =>
-  text === '' || typedDates(text).every((date) => isWholeDate(date.trim()))
-
 const handleInputModelUpdate = (
   onInput: (val: string) => void,
   onClear: () => void,
   value: string
 ) => {
-  typedText.value = value
-  if (isTextComplete(value)) {
-    onInput(value)
-  } else if (!isCalendarOpen.value) {
-    dp.value.openMenu()
-  }
+  onInput(value)
   emit('text-input', value)
   if (!value) {
     onClear()
     emit('cleared', value)
-  }
-}
-
-/** Hands Enter or Tab to VueDatePicker only when the field holds no partial date. */
-const forwardWhenTextComplete = (handler: (event: KeyboardEvent) => void, event: KeyboardEvent) => {
-  if (isTextComplete((event.target as HTMLInputElement).value)) handler(event)
-}
-
-const calendarOf = (node: EventTarget | null) =>
-  node instanceof Element ? node.closest('.dp__menu') : null
-
-/**
- * Focus leaving the field for anything but the calendar closes the calendar and drops a
- * partial date, so the field shows the saved value again rather than text that was never
- * saved. A pointer pressed on a part of the calendar that takes no focus counts as the
- * calendar.
- */
-const handleFieldBlur = (onBlur: () => void, event: FocusEvent) => {
-  onBlur()
-  const nextFocus = event.relatedTarget instanceof Element ? event.relatedTarget : null
-  const toCalendar = calendarOf(nextFocus) !== null || (nextFocus === null && pointerOnCalendar)
-  if (toCalendar) return
-  typedText.value = null
-  if (isCalendarOpen.value) dp.value?.closeMenu()
-}
-
-/**
- * Set when the user asks to move from the field into the calendar: ArrowDown, or a pointer
- * pressed on the calendar. Any other move of focus from the field to the calendar is
- * VueDatePicker's own, and `keepFocusInField` undoes it.
- */
-let calendarFocusRequested = false
-let pointerOnCalendar = false
-
-const fieldInput = () => (dp.value?.$el as HTMLElement | undefined)?.querySelector('input')
-
-/** The day ArrowDown lands on: the selected one, else today, else the calendar's first control. */
-const calendarFocusTarget = (menu: Element) =>
-  menu.querySelector<HTMLElement>('[data-dp-element-active="0"]') ??
-  menu.querySelector('.dp__today')?.closest<HTMLElement>('[data-dp-action-element="0"]') ??
-  menu.querySelector<HTMLElement>('[data-dp-action-element="0"]')
-
-/**
- * With `arrowNavigation`, VueDatePicker moves focus into the calendar as soon as it opens,
- * even with text input on: the calendar opens on a click in the field or on the first key
- * typed, and the keys that follow land in the calendar instead of the field. Focus that
- * leaves the field that way is sent back to it; ArrowDown redirects it to the calendar day.
- */
-const keepFocusInField = (event: FocusEvent) => {
-  const menu = calendarOf(event.target)
-  const input = fieldInput()
-  const leftField = Boolean(input) && event.relatedTarget === input
-  if (!menu || !leftField || pointerOnCalendar) return
-  if (calendarFocusRequested) {
-    calendarFocusRequested = false
-    calendarFocusTarget(menu)?.focus()
-    return
-  }
-  input?.focus({ preventScroll: true })
-}
-
-const trackCalendarPointer = (event: PointerEvent) => {
-  pointerOnCalendar = calendarOf(event.target) !== null
-}
-
-const guardFieldFocus = () => {
-  document.addEventListener('focusin', keepFocusInField)
-  document.addEventListener('pointerdown', trackCalendarPointer, true)
-}
-
-const stopGuardingFieldFocus = () => {
-  document.removeEventListener('focusin', keepFocusInField)
-  document.removeEventListener('pointerdown', trackCalendarPointer, true)
-  calendarFocusRequested = false
-  pointerOnCalendar = false
-}
-
-const moveFocusToCalendar = (event: KeyboardEvent) => {
-  event.preventDefault()
-  event.stopPropagation()
-  calendarFocusRequested = true
-  const menu = document.querySelector('.dp__menu.dp__menu_index')
-  if (isCalendarOpen.value && menu) {
-    calendarFocusTarget(menu)?.focus()
-  } else {
-    dp.value.openMenu()
-  }
-}
-
-const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
-
-/**
- * Keys the field handles itself now that focus stays in it while the calendar is open.
- * ArrowDown moves into the calendar for `arrowNavigation`, and Escape closes the calendar.
- * The other arrows move the caret: VueDatePicker's arrow navigation listens on the whole
- * document and cancels every arrow key while the calendar is open.
- */
-const handleFieldKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'ArrowDown' && props.arrowNavigation) {
-    moveFocusToCalendar(event)
-  } else if (isCalendarOpen.value && event.key === 'Escape') {
-    event.stopPropagation()
-    closeMenu()
-  } else if (isCalendarOpen.value && ARROW_KEYS.has(event.key)) {
-    event.stopPropagation()
   }
 }
 </script>
@@ -769,19 +604,18 @@ const handleFieldKeydown = (event: KeyboardEvent) => {
     >
       <FzInput
         @focus="onFocus"
-        @blur="(e: FocusEvent) => handleFieldBlur(onBlur, e)"
+        @blur="onBlur"
         @update:modelValue="
           (e: string | number | undefined) =>
             handleInputModelUpdate(onInput, onClear, String(e ?? ''))
         "
-        @keydown="handleFieldKeydown"
-        @keyup.enter="(e: KeyboardEvent) => forwardWhenTextComplete(onEnter, e)"
-        @keydown.tab="(e: KeyboardEvent) => forwardWhenTextComplete(onTab, e)"
-        @keypress="(e: KeyboardEvent) => forwardWhenTextComplete(onKeypress, e)"
+        @keyup.enter="onEnter"
+        @keydown.tab="onTab"
+        @keypress="onKeypress"
         @paste="(e: ClipboardEvent) => handlePaste(onPaste, closeMenu, e)"
         @fzinput:clear="emit('fzdatepicker:clear')"
         v-bind="safeInputProps"
-        :modelValue="typedText ?? value"
+        :modelValue="value"
       >
         <template v-if="$slots.errorMessage" #errorMessage>
           <slot name="errorMessage"></slot>
