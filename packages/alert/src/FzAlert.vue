@@ -110,16 +110,14 @@ const descriptionClass = computed(() => {
     }
   ]
 })
-const collapseIcon = computed(() => (isOpen.value ? 'angle-up' : 'angle-down'))
-const rightIconName = computed(() => {
-  if (safeVariant.value === 'accordion') return collapseIcon.value
-  if (props.isDismissible) return 'xmark'
-})
-const rightIconAriaLabel = computed(() => {
+/** Icon and accessible name of the right FzIconButton, picked together so the name always describes the glyph. */
+const rightIcon = computed(() => {
   if (safeVariant.value === 'accordion') {
-    return isOpen.value ? props.collapseAriaLabel : props.expandAriaLabel
+    return isOpen.value
+      ? { name: 'angle-up', label: props.collapseAriaLabel }
+      : { name: 'angle-down', label: props.expandAriaLabel }
   }
-  return props.closeAriaLabel
+  return { name: 'xmark', label: props.closeAriaLabel }
 })
 /** True when description area should be visible. Used together with default slot so we don't render an empty paragraph. */
 const showDescription = computed(() => {
@@ -212,9 +210,9 @@ const handleClick = () => {
     </FzContainer>
     <FzIconButton
       v-if="hasRightIcon"
-      :iconName="rightIconName!"
+      :iconName="rightIcon.name"
       :environment="safeEnvironment"
-      :ariaLabel="rightIconAriaLabel"
+      :ariaLabel="rightIcon.label"
       variant="invisible"
       @click.stop="handleRightIconClick"
     />

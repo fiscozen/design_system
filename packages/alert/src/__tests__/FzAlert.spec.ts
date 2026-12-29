@@ -1110,12 +1110,20 @@ describe('FzAlert', () => {
         expect(iconButtonAriaLabel(wrapper)).toBe('Espandi avviso')
       })
 
-      it('labels a dismissible accordion with the toggle label, matching its chevron icon', () => {
+      it('labels a dismissible accordion with the toggle label', () => {
         wrapper = mount(FzAlert, {
           props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
         })
 
         expect(iconButtonAriaLabel(wrapper)).toBe('Comprimi avviso')
+      })
+
+      it('shows the chevron, not the close icon, on a dismissible accordion', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
+        })
+
+        expect(wrapper.findComponent({ name: 'FzIconButton' }).props('iconName')).toBe('angle-up')
       })
     })
 
