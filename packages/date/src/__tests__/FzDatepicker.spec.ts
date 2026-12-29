@@ -2045,9 +2045,9 @@ describe('typing a date from the keyboard', () => {
    * Dispatches the events a browser fires for `key` on the focused element: keypress only for
    * Enter, the one non-character key that has one.
    */
-  const pressKey = async (key: string) => {
+  const pressKey = async (key: string, modifiers: KeyboardEventInit = {}) => {
     const target = document.activeElement ?? document.body
-    const init = { key, code: key, bubbles: true, cancelable: true }
+    const init = { key, code: key, bubbles: true, cancelable: true, ...modifiers }
     const keydown = new KeyboardEvent('keydown', init)
     target.dispatchEvent(keydown)
     if (key === 'Enter') target.dispatchEvent(new KeyboardEvent('keypress', init))
@@ -2092,6 +2092,29 @@ describe('typing a date from the keyboard', () => {
     if (value === null) return null
     const date = value as Date
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+  }
+
+  /**
+   * The focus a browser gives on mousedown: the pressed element if it is still in the page,
+   * else none. It comes after Vue has re-rendered for the mousedown handlers.
+   */
+  const focusAfterMousedown = (target: HTMLElement) => {
+    if (target.isConnected) {
+      target.focus()
+    } else {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    }
+  }
+
+  /** Picks `day` with the mouse, with the events and focus move of a real click. */
+  const pickWithMouse = async (day: HTMLElement) => {
+    day.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    day.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    await flushPromises()
+    focusAfterMousedown(day)
+    day.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }))
+    day.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await settle()
   }
 
   // Tests above leave their pickers mounted with the calendar open in <body>, and a calendar
@@ -2190,6 +2213,34 @@ describe('typing a date from the keyboard', () => {
     expect(document.activeElement).toBe(document.querySelector('.dp__menu'))
   })
 
+  it('returns focus to the field with the typed text on Shift+Tab from the calendar', async () => {
+    const { input, after } = mountTypingPicker({ teleport: false })
+
+    await enterWithTab(input)
+    await typeKeys('10/0')
+    await pressKey('Tab')
+    await focusNextTabStop(after)
+    await pressKey('Tab', { shiftKey: true })
+
+    expect(document.activeElement).toBe(input)
+    expect(input.value).toBe('10/0')
+    expect(document.querySelector('.dp__menu')).not.toBeNull()
+  })
+
+  it('saves the date finished after Shift+Tab from the calendar', async () => {
+    const { input, after, updates } = mountTypingPicker({ teleport: false })
+
+    await enterWithTab(input)
+    await typeKeys('10/0')
+    await pressKey('Tab')
+    await focusNextTabStop(after)
+    await pressKey('Tab', { shiftKey: true })
+    await typeKeys('1/2026')
+
+    expect(input.value).toBe('10/01/2026')
+    expect(updates.map(dayOf)).toEqual([[2026, 1, 10]])
+  })
+
   it('keeps focus in the field on the next open after a Tab past a closed calendar', async () => {
     // A saved range still open at the end shows as `01/01/2026 - `, a text with no whole
     // second date, while the calendar is closed.
@@ -2269,6 +2320,54 @@ describe('typing a date from the keyboard', () => {
     expect(updates).toHaveLength(1)
     expect(dayOf(updates[0])).toEqual([2026, 1, 15])
     expect(input.value).toBe('15/01/2026')
+  })
+
+  it('emits a date picked with the mouse once', async () => {
+    const { input, after, updates } = mountTypingPicker({ modelValue: new Date(2026, 0, 5) })
+
+    await enterWithClick(input)
+    await pickWithMouse(calendarDay('giovedì 15 gennaio 2026')!)
+    await leaveField(after)
+
+    expect(updates.map(dayOf)).toEqual([[2026, 1, 15]])
+  })
+
+  it('emits a range picked with the mouse once per click', async () => {
+    const { input, after, updates } = mountTypingPicker({
+      range: true,
+      modelValue: [new Date(2026, 0, 5), new Date(2026, 0, 6)]
+    })
+
+    await enterWithClick(input)
+    await pickWithMouse(calendarDay('giovedì 15 gennaio 2026')!)
+    await pickWithMouse(calendarDay('martedì 20 gennaio 2026')!)
+    await leaveField(after)
+
+    expect(updates.map((range) => (range as Date[]).map(dayOf))).toEqual([
+      [[2026, 1, 15], null],
+      [
+        [2026, 1, 15],
+        [2026, 1, 20]
+      ]
+    ])
+  })
+
+  it('emits a date picked with the mouse once with multiDates', async () => {
+    const { input, after, updates } = mountTypingPicker({
+      multiDates: true,
+      modelValue: [new Date(2026, 0, 5)]
+    })
+
+    await enterWithClick(input)
+    await pickWithMouse(calendarDay('giovedì 15 gennaio 2026')!)
+    await leaveField(after)
+
+    expect(updates.map((dates) => (dates as Date[]).map(dayOf))).toEqual([
+      [
+        [2026, 1, 5],
+        [2026, 1, 15]
+      ]
+    ])
   })
 
   it('moves focus from the field to the selected day with ArrowDown', async () => {

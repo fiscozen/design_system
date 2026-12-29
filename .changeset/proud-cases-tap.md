@@ -10,7 +10,8 @@ the first day of the current month, and after a click in the field the keys wrot
   date (`1`, `10/01`) or an impossible one (`31/02/2026`) is never saved; leaving the field with one
   puts the saved value back.
 - Focus stays in the field when the calendar opens. ArrowDown moves it to the selected day, where
-  the arrow keys move between days as before; Escape closes the calendar.
+  the arrow keys move between days as before; Escape closes the calendar. Shift+Tab from the
+  calendar goes back to the field, keeping the text typed there.
 
 Props, events and slots are unchanged. `@fiscozen/datepicker` is deprecated and keeps the old
 behaviour: the apps get the fix when they move to `@fiscozen/date`.

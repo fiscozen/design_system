@@ -174,6 +174,28 @@ const typeKeyByKey = async (text: string) => {
 }
 
 /**
+ * Clicks `day` with the browser's own order: focus moves once the mousedown listeners and
+ * every microtask they queue have run. `userEvent.click` moves it straight after the
+ * listeners, so it never sees a calendar that a mousedown has already closed, as a
+ * `multiDates` pick does.
+ */
+const pickWithMouse = async (day: HTMLElement) => {
+  day.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  day.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+  const { promise: microtasksDrained, resolve } = Promise.withResolvers<void>()
+  setTimeout(resolve)
+  await microtasksDrained
+  if (day.isConnected) {
+    day.focus()
+  } else {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  }
+  day.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }))
+  day.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  await nextFrames()
+}
+
+/**
  * The distinct values an `update:modelValue` spy received. The Template reports each emit to
  * the spy twice (through `v-bind="args"` and through `handleUpdate`).
  */
@@ -1235,10 +1257,83 @@ export const TabFromPartialDateWithInlineCalendar: Story = {
       await typeKeyByKey('10/0')
       await userEvent.tab()
       await nextFrames()
+      await expect(input).toHaveValue('10/0')
       await expect(input).not.toHaveFocus()
       await expect(canvasElement.querySelector('.dp__menu')).toContainElement(
         document.activeElement as HTMLElement
       )
+    })
+  }
+}
+
+export const ShiftTabFromCalendarToField: Story = {
+  render: TypedIncompleteDate.render,
+  args: {
+    teleport: false,
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText(/datepicker label/i) as HTMLInputElement
+
+    await step('Tab from a partial date moves focus into the calendar', async () => {
+      await userEvent.tab()
+      await typeKeyByKey('10/0')
+      await userEvent.tab()
+      await nextFrames()
+      await expect(input).not.toHaveFocus()
+    })
+
+    await step('Shift+Tab returns to the field with the typed text', async () => {
+      await userEvent.tab({ shift: true })
+      await nextFrames()
+      await expect(input).toHaveFocus()
+      await expect(input).toHaveValue('10/0')
+      await expect(canvasElement.querySelector('.dp__menu')).toBeInTheDocument()
+    })
+
+    await step('The date finished in the field is saved', async () => {
+      await typeKeyByKey('1/2026')
+      await expect(input).toHaveValue('10/01/2026')
+      await expect(args['onUpdate:modelValue']).toHaveBeenCalledTimes(1)
+    })
+  }
+}
+
+export const MultiDatesMousePick: Story = {
+  render: (args) => ({
+    components: { FzDatepicker },
+    setup() {
+      const { 'onUpdate:modelValue': onUpdate, ...pickerArgs } = args
+      const dates = ref<Date[]>([FIXED_DATE])
+      const save = (value: Date[]) => {
+        dates.value = value
+        onUpdate?.(value)
+      }
+      return { pickerArgs, dates, save }
+    },
+    template: `
+    <FzDatepicker v-bind="pickerArgs" :modelValue="dates" @update:modelValue="save" />
+    <button type="button">Campo successivo</button>
+    `
+  }),
+  args: {
+    multiDates: true,
+    'onUpdate:modelValue': fn()
+  },
+  play: async ({ args, canvasElement, step }) => {
+    const canvas = within(canvasElement)
+
+    await step('A day picked with the mouse is saved once', async () => {
+      await openCalendar(canvas)
+      await nextFrames()
+      await pickWithMouse(
+        getCalendar().querySelector('[aria-label="giovedì 16 gennaio 2025"]') as HTMLElement
+      )
+      await userEvent.click(canvas.getByRole('button', { name: 'Campo successivo' }))
+      await nextFrames()
+      await expect(args['onUpdate:modelValue']).toHaveBeenCalledTimes(1)
+      await expect(args['onUpdate:modelValue']).toHaveBeenCalledWith([FIXED_DATE, expect.any(Date)])
     })
   }
 }

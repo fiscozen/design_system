@@ -652,12 +652,24 @@ const calendarOf = (node: EventTarget | null) =>
   node instanceof Element ? node.closest('.dp__menu') : null
 
 /**
+ * Clears the date VueDatePicker's field last parsed. The field re-applies that date when it
+ * loses focus with the calendar closed and `autoApply` on, and every date it holds was saved
+ * when it was typed or picked, so the re-apply only emits the saved value twice more. That
+ * happens after a mouse pick with `multiDates`, which saves on mousedown and closes the
+ * calendar before focus leaves the field.
+ */
+const forgetParsedDate = () => {
+  dp.value?.inputRef?.()?.value?.setParsedDate(null)
+}
+
+/**
  * Focus leaving the field for anything but the calendar closes the calendar and drops a
  * partial date, so the field shows the saved value again rather than text that was never
  * saved. A pointer pressed on a part of the calendar that takes no focus counts as the
  * calendar.
  */
 const handleFieldBlur = (onBlur: () => void, event: FocusEvent) => {
+  forgetParsedDate()
   onBlur()
   const nextFocus = event.relatedTarget instanceof Element ? event.relatedTarget : null
   const toCalendar = calendarOf(nextFocus) !== null || (nextFocus === null && pointerOnCalendar)
@@ -708,14 +720,34 @@ const trackCalendarPointer = (event: PointerEvent) => {
   pointerOnCalendar = calendarOf(event.target) !== null
 }
 
+const isShiftTabOnCalendar = (event: KeyboardEvent) => {
+  const onCalendar = event.target instanceof Element && event.target.classList.contains('dp__menu')
+  return onCalendar && event.key === 'Tab' && event.shiftKey
+}
+
+/**
+ * Shift+Tab on the calendar container, the tab stop Tab reaches from the field, moves focus
+ * back to the field with the typed text. VueDatePicker closes the calendar on that key
+ * instead, which drops the text and leaves focus on nothing, the focused calendar being gone.
+ * The listener captures on the document to run before VueDatePicker's own on the calendar.
+ */
+const returnToFieldOnShiftTab = (event: KeyboardEvent) => {
+  if (!isShiftTabOnCalendar(event)) return
+  event.preventDefault()
+  event.stopPropagation()
+  fieldInput()?.focus({ preventScroll: true })
+}
+
 const guardFieldFocus = () => {
   document.addEventListener('focusin', keepFocusInField)
   document.addEventListener('pointerdown', trackCalendarPointer, true)
+  document.addEventListener('keydown', returnToFieldOnShiftTab, true)
 }
 
 const stopGuardingFieldFocus = () => {
   document.removeEventListener('focusin', keepFocusInField)
   document.removeEventListener('pointerdown', trackCalendarPointer, true)
+  document.removeEventListener('keydown', returnToFieldOnShiftTab, true)
   calendarFocusRequested = false
   pointerOnCalendar = false
   tabPressed = false
