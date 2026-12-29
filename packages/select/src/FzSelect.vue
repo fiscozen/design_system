@@ -690,7 +690,7 @@ function focusOptionBelow() {
   }
 }
 
-/** ArrowUp: the previous option, or the selected (else last) one when none is focused. */
+/** ArrowUp: the previous option, or the selected one when none is focused. */
 function focusOptionAbove() {
   if (focusedIndex.value < 0) {
     focusSelectedOrLastOption();
@@ -699,7 +699,10 @@ function focusOptionAbove() {
   }
 }
 
-/** Tab moves like ArrowDown, Shift+Tab like ArrowUp; both start from the selected option. */
+/**
+ * Tab moves like ArrowDown and Shift+Tab like ArrowUp once an option is focused. With none
+ * focused (from the filter input) both start from the selected option, else the first one.
+ */
 function focusOptionByTab(event: KeyboardEvent) {
   if (focusedIndex.value < 0) {
     focusSelectedOrFirstOption();
@@ -719,11 +722,14 @@ function focusSelectedOrFirstOption() {
     selectedOptionIndex.value >= 0 ? selectedOptionIndex.value : 0;
 }
 
+/** With nothing focused and no selection, ArrowUp starts from the end, if it is rendered. */
 function focusSelectedOrLastOption() {
   if (selectedOptionIndex.value >= 0) {
     focusedIndex.value = selectedOptionIndex.value;
+  } else if (isEveryOptionRendered()) {
+    focusLastRenderedOption();
   } else {
-    focusLastOption();
+    focusFirstOption();
   }
 }
 
@@ -740,19 +746,34 @@ function focusNextOption() {
     nextIndex < selectableOptions.value.length ? nextIndex : 0;
 }
 
-/** Moves the keyboard focus to the option before the focused one, wrapping to the last option. */
+/**
+ * Moves the keyboard focus to the option before the focused one.
+ *
+ * On the first option it wraps to the last one only when every option is rendered. Reaching the
+ * last option of a longer list renders all of them in one go, which freezes a list of thousands
+ * on a key pressed in passing at its top: there the focus stays, and End goes to the end on
+ * purpose.
+ */
 function focusPreviousOption() {
   if (focusedIndex.value > 0) {
     focusedIndex.value -= 1;
-  } else {
-    focusLastOption();
+  } else if (isEveryOptionRendered()) {
+    focusLastRenderedOption();
   }
 }
 
 /** Renders every option, so that "last" is the last option of the whole list, and focuses it. */
 function focusLastOption() {
   loadedOptionsCount.value = loadableOptions.value?.length ?? 0;
+  focusLastRenderedOption();
+}
+
+function focusLastRenderedOption() {
   focusedIndex.value = selectableOptions.value.length - 1;
+}
+
+function isEveryOptionRendered() {
+  return loadedOptionsCount.value >= (loadableOptions.value?.length ?? 0);
 }
 
 /** Enter and Space select the focused option; they keep their default action when none is. */

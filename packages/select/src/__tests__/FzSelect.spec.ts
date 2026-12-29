@@ -777,22 +777,46 @@ describe("FzSelect", () => {
         expect(renderedOptionsCount()).toBe(100);
       });
 
-      it("ArrowUp on the first option wraps to the last option of the whole list", async () => {
+      it("ArrowUp on the first option stays there while options remain unrendered", async () => {
         await mountOpen({ options: hundredOptions });
 
         await pressKey("ArrowUp");
 
-        expect(document.activeElement).toBe(option("99"));
-        expect(renderedOptionsCount()).toBe(100);
+        expect(document.activeElement).toBe(option("0"));
+        expect(renderedOptionsCount()).toBe(25);
       });
 
-      it("Shift+Tab on the first option wraps to the last option of the whole list", async () => {
+      it("ArrowUp on the first option wraps to the last option once every option is rendered", async () => {
+        await mountOpen({ options: hundredOptions.slice(0, 30) });
+        await pressKey("End");
+        await pressKey("Home");
+
+        await pressKey("ArrowUp");
+
+        expect(document.activeElement).toBe(option("29"));
+      });
+
+      it("Shift+Tab on the first option stays there while options remain unrendered", async () => {
         await mountOpen({ options: hundredOptions });
 
         await pressKey("Tab", { shiftKey: true });
 
-        expect(document.activeElement).toBe(option("99"));
-        expect(renderedOptionsCount()).toBe(100);
+        expect(document.activeElement).toBe(option("0"));
+        expect(renderedOptionsCount()).toBe(25);
+      });
+
+      it("ArrowUp from the filter input with no selection focuses the first option while options remain unrendered", async () => {
+        const wrapper = await mountOpen({
+          filterable: true,
+          options: hundredOptions,
+        });
+
+        await wrapper.find("input").trigger("keydown", { key: "ArrowUp" });
+        await flushPromises();
+        await nextFrame();
+
+        expect(document.activeElement).toBe(option("0"));
+        expect(renderedOptionsCount()).toBe(25);
       });
     });
   });
