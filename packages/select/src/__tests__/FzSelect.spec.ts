@@ -251,6 +251,64 @@ describe("FzSelect", () => {
     });
   });
 
+  describe("Deprecated no-op props", () => {
+    const options = [{ value: "option1", label: "Option 1" }];
+    const disableEmitOnFocusWarning =
+      "[FzSelect] The 'disableEmitOnFocus' prop is deprecated";
+    const emptySearchNoFilterWarning =
+      "[FzSelect] The 'emptySearchNoFilter' prop is deprecated";
+
+    it("does not warn about disableEmitOnFocus when the prop is not passed", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      mount(FzSelect, { props: { modelValue: "", options } });
+
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining(disableEmitOnFocusWarning),
+      );
+    });
+
+    it("does not warn about emptySearchNoFilter when the prop is not passed", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      mount(FzSelect, { props: { modelValue: "", options } });
+
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining(emptySearchNoFilterWarning),
+      );
+    });
+
+    it.each([false, true])(
+      "warns about disableEmitOnFocus when the prop is passed as %s",
+      (disableEmitOnFocus) => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+        mount(FzSelect, {
+          props: { modelValue: "", options, disableEmitOnFocus },
+        });
+
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining(disableEmitOnFocusWarning),
+        );
+      },
+    );
+
+    it.each([false, true])(
+      "warns about emptySearchNoFilter when the prop is passed as %s",
+      (emptySearchNoFilter) => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+        mount(FzSelect, {
+          props: { modelValue: "", options, emptySearchNoFilter },
+        });
+
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining(emptySearchNoFilterWarning),
+        );
+      },
+    );
+  });
+
   describe("Environment Styling", () => {
     it("applies backoffice styling classes", () => {
       const wrapper = mount(FzSelect, {
