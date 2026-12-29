@@ -818,6 +818,19 @@ describe("FzSelect", () => {
         expect(document.activeElement).toBe(option("0"));
         expect(renderedOptionsCount()).toBe(25);
       });
+
+      it("ArrowUp from the filter input with no selection focuses the last option once every option is rendered", async () => {
+        const wrapper = await mountOpen({
+          filterable: true,
+          options: hundredOptions.slice(0, 10),
+        });
+
+        await wrapper.find("input").trigger("keydown", { key: "ArrowUp" });
+        await flushPromises();
+        await nextFrame();
+
+        expect(document.activeElement).toBe(option("9"));
+      });
     });
   });
 

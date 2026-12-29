@@ -690,12 +690,19 @@ function focusOptionBelow() {
   }
 }
 
-/** ArrowUp: the previous option, or the selected one when none is focused. */
+/**
+ * ArrowUp. With an option focused: the previous one. With none focused (from the filter input):
+ * the selected option; else the last one, when every option is rendered; else the first one.
+ */
 function focusOptionAbove() {
-  if (focusedIndex.value < 0) {
-    focusSelectedOrLastOption();
-  } else {
+  if (focusedIndex.value >= 0) {
     focusPreviousOption();
+  } else if (selectedOptionIndex.value >= 0) {
+    focusedIndex.value = selectedOptionIndex.value;
+  } else if (isEveryOptionRendered()) {
+    focusLastRenderedOption();
+  } else {
+    focusFirstOption();
   }
 }
 
@@ -720,17 +727,6 @@ function focusFirstOption() {
 function focusSelectedOrFirstOption() {
   focusedIndex.value =
     selectedOptionIndex.value >= 0 ? selectedOptionIndex.value : 0;
-}
-
-/** With nothing focused and no selection, ArrowUp starts from the end, if it is rendered. */
-function focusSelectedOrLastOption() {
-  if (selectedOptionIndex.value >= 0) {
-    focusedIndex.value = selectedOptionIndex.value;
-  } else if (isEveryOptionRendered()) {
-    focusLastRenderedOption();
-  } else {
-    focusFirstOption();
-  }
 }
 
 /**
