@@ -762,6 +762,16 @@ describe('FzAlert', () => {
       expect(wrapper.emitted('fzAlert:dismiss')).toHaveLength(1)
     })
 
+    it('emits fzAlert:dismiss when the chevron of a dismissible accordion is clicked', async () => {
+      wrapper = mount(FzAlert, {
+        props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
+      })
+
+      await wrapper.findComponent({ name: 'FzIconButton' }).find('button').trigger('click')
+
+      expect(wrapper.emitted('fzAlert:dismiss')).toHaveLength(1)
+    })
+
     it('should toggle accordion when clicked', async () => {
       wrapper = mount(FzAlert, {
         props: {
