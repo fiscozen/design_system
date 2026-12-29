@@ -1221,6 +1221,28 @@ export const TypedIncompleteDate: Story = {
   }
 }
 
+export const TabFromPartialDateWithInlineCalendar: Story = {
+  render: TypedIncompleteDate.render,
+  args: {
+    teleport: false
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText(/datepicker label/i) as HTMLInputElement
+
+    await step('Tab moves focus from a partial date into the calendar', async () => {
+      await userEvent.tab()
+      await typeKeyByKey('10/0')
+      await userEvent.tab()
+      await nextFrames()
+      await expect(input).not.toHaveFocus()
+      await expect(canvasElement.querySelector('.dp__menu')).toContainElement(
+        document.activeElement as HTMLElement
+      )
+    })
+  }
+}
+
 export const ArrowNavigationFromField: Story = {
   ...Template,
   args: {

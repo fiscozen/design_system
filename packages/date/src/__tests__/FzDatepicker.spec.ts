@@ -2072,6 +2072,16 @@ describe('typing a date from the keyboard', () => {
     await settle()
   }
 
+  /**
+   * Moves focus as a browser does after Tab: to the calendar while it is open and is the next
+   * tab stop, else to the button after the picker.
+   */
+  const focusNextTabStop = async (after: HTMLButtonElement) => {
+    const nextStop = document.querySelector<HTMLElement>('.dp__menu') ?? after
+    nextStop.focus()
+    await settle()
+  }
+
   // A day is looked up in the month of the model value. Vue drops a DOM event whose timestamp
   // is not newer than its listener, so a frozen fake clock would swallow the clicks.
   const calendarDay = (label: string) =>
@@ -2167,6 +2177,17 @@ describe('typing a date from the keyboard', () => {
     await leaveField(after)
 
     expect(updates).toEqual([])
+  })
+
+  it('lets Tab move focus from a field holding a partial date into the calendar after it', async () => {
+    const { input, after } = mountTypingPicker({ teleport: false })
+
+    await enterWithTab(input)
+    await typeKeys('10/0')
+    await pressKey('Tab')
+    await focusNextTabStop(after)
+
+    expect(document.activeElement).toBe(document.querySelector('.dp__menu'))
   })
 
   it('shows the saved date again when the field is left with a partial date', async () => {
@@ -2346,16 +2367,19 @@ describe('typing a date from the keyboard', () => {
     ])
   })
 
-  it('stops guarding the field focus when unmounted with the calendar open', async () => {
+  it('leaves no listener on the document when unmounted with the calendar open', async () => {
+    const added = vi.spyOn(document, 'addEventListener')
+    const removed = vi.spyOn(document, 'removeEventListener')
     const { input } = mountTypingPicker()
     await enterWithClick(input)
-    const removed = vi.spyOn(document, 'removeEventListener')
 
     mounted.pop()!.unmount()
 
-    expect(removed.mock.calls.map(([event]) => event)).toEqual(
-      expect.arrayContaining(['focusin', 'pointerdown'])
+    expect(added.mock.calls).toEqual(
+      expect.arrayContaining([['pointerdown', expect.any(Function), true]])
     )
+    expect(removed.mock.calls).toEqual(expect.arrayContaining(added.mock.calls))
+    added.mockRestore()
     removed.mockRestore()
   })
 })

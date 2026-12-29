@@ -629,9 +629,23 @@ const handleInputModelUpdate = (
   }
 }
 
-/** Hands Enter or Tab to VueDatePicker only when the field holds no partial date. */
+/** Hands Enter to VueDatePicker only when the field holds no partial date. */
 const forwardWhenTextComplete = (handler: (event: KeyboardEvent) => void, event: KeyboardEvent) => {
   if (isTextComplete((event.target as HTMLInputElement).value)) handler(event)
+}
+
+/**
+ * Tab hands a whole date to VueDatePicker, which saves it and closes the calendar. With a
+ * partial date the calendar stays open, and when it is the next tab stop (with
+ * `teleport: false`, or when the field is the last one on the page) focus moves into it:
+ * `keepFocusInField` would otherwise send focus back to the field on every Tab.
+ */
+const handleFieldTab = (onTab: (event: KeyboardEvent) => void, event: KeyboardEvent) => {
+  if (isTextComplete((event.target as HTMLInputElement).value)) {
+    onTab(event)
+  } else {
+    tabPressed = true
+  }
 }
 
 const calendarOf = (node: EventTarget | null) =>
@@ -653,12 +667,13 @@ const handleFieldBlur = (onBlur: () => void, event: FocusEvent) => {
 }
 
 /**
- * Set when the user asks to move from the field into the calendar: ArrowDown, or a pointer
- * pressed on the calendar. Any other move of focus from the field to the calendar is
+ * Set when the user asks to move from the field into the calendar: ArrowDown, a pointer
+ * pressed on the calendar, or Tab. Any other move of focus from the field to the calendar is
  * VueDatePicker's own, and `keepFocusInField` undoes it.
  */
 let calendarFocusRequested = false
 let pointerOnCalendar = false
+let tabPressed = false
 
 const fieldInput = () => (dp.value?.$el as HTMLElement | undefined)?.querySelector('input')
 
@@ -678,7 +693,9 @@ const keepFocusInField = (event: FocusEvent) => {
   const menu = calendarOf(event.target)
   const input = fieldInput()
   const leftField = Boolean(input) && event.relatedTarget === input
-  if (!menu || !leftField || pointerOnCalendar) return
+  const movedByUser = pointerOnCalendar || tabPressed
+  tabPressed = false
+  if (!menu || !leftField || movedByUser) return
   if (calendarFocusRequested) {
     calendarFocusRequested = false
     calendarFocusTarget(menu)?.focus()
@@ -701,6 +718,7 @@ const stopGuardingFieldFocus = () => {
   document.removeEventListener('pointerdown', trackCalendarPointer, true)
   calendarFocusRequested = false
   pointerOnCalendar = false
+  tabPressed = false
 }
 
 const moveFocusToCalendar = (event: KeyboardEvent) => {
@@ -772,7 +790,7 @@ const handleFieldKeydown = (event: KeyboardEvent) => {
         "
         @keydown="handleFieldKeydown"
         @keyup.enter="(e: KeyboardEvent) => forwardWhenTextComplete(onEnter, e)"
-        @keydown.tab="(e: KeyboardEvent) => forwardWhenTextComplete(onTab, e)"
+        @keydown.tab="(e: KeyboardEvent) => handleFieldTab(onTab, e)"
         @keypress="(e: KeyboardEvent) => forwardWhenTextComplete(onKeypress, e)"
         @paste="(e: ClipboardEvent) => handlePaste(onPaste, closeMenu, e)"
         @fzinput:clear="emit('fzdatepicker:clear')"
