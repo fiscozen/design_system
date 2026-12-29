@@ -643,7 +643,7 @@ const forwardWhenTextComplete = (handler: (event: KeyboardEvent) => void, event:
 const handleFieldTab = (onTab: (event: KeyboardEvent) => void, event: KeyboardEvent) => {
   if (isTextComplete((event.target as HTMLInputElement).value)) {
     onTab(event)
-  } else {
+  } else if (isCalendarOpen.value) {
     tabPressed = true
   }
 }

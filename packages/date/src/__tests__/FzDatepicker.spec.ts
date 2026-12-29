@@ -2190,6 +2190,22 @@ describe('typing a date from the keyboard', () => {
     expect(document.activeElement).toBe(document.querySelector('.dp__menu'))
   })
 
+  it('keeps focus in the field on the next open after a Tab past a closed calendar', async () => {
+    // A saved range still open at the end shows as `01/01/2026 - `, a text with no whole
+    // second date, while the calendar is closed.
+    const { input, after } = mountTypingPicker({
+      range: true,
+      modelValue: [new Date(2026, 0, 1), null]
+    })
+
+    await enterWithTab(input)
+    await pressKey('Tab')
+    await leaveField(after)
+    await enterWithClick(input)
+
+    expect(document.activeElement).toBe(input)
+  })
+
   it('shows the saved date again when the field is left with a partial date', async () => {
     const { input, after, updates } = mountTypingPicker({ modelValue: new Date(2026, 0, 5) })
 
