@@ -3512,8 +3512,8 @@ describe("FzSelect", () => {
 
       await wrapper.find('button[test-id="fzselect-opener"]').trigger("click");
 
-      expect(warn).not.toHaveBeenCalledWith(
-        "[Vue warn] toRefs() expects a reactive object but received a plain one.",
+      expect(warn.mock.calls.flat()).not.toContainEqual(
+        expect.stringContaining("toRefs() expects a reactive object"),
       );
       wrapper.unmount();
     });

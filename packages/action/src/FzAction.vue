@@ -144,8 +144,9 @@ const { baseClasses, iconClasses, labelClasses, subLabelClasses } =
   useActionClasses(props);
 
 /*
-  Those computed properties are necessary to avoid type errors when using the component with the different variants.
-  Using directly props values inside the template would cause type errors.
+  Each icon prop is read through a computed gated on the variant that renders it.
+  `iconLeft*`/`iconRight*` are not declared on the `onlyIcon` member of the props union, so reading them
+  straight from `props` in the template is a type error.
 */
 const iconName = computed(() => {
   if (props.variant === "onlyIcon") {
