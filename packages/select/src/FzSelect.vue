@@ -654,101 +654,78 @@ const handleClearClick = () => {
  * Escape always closes dropdown, even when no options are available.
  */
 const handleOptionsKeydown = (event: KeyboardEvent) => {
-  const selectable = selectableOptions.value;
-  if (selectable.length === 0) {
-    // If no options, only allow Escape to close
-    if (event.key === "Escape") {
-      event.preventDefault();
-      isOpen.value = false;
-      focusedIndex.value = -1;
-    }
-    return;
-  }
-
-  switch (event.key) {
-    case "ArrowDown":
-      event.preventDefault();
-      // If no option is focused yet, start from selected option (or first if none selected)
-      if (focusedIndex.value < 0) {
-        focusedIndex.value =
-          selectedOptionIndex.value >= 0 ? selectedOptionIndex.value : 0;
-      } else {
-        focusNextOption();
-      }
-      scrollToFocusedOption();
-      break;
-
-    case "ArrowUp":
-      event.preventDefault();
-      // If no option is focused yet, start from selected option (or last if none selected)
-      if (focusedIndex.value < 0) {
-        focusedIndex.value =
-          selectedOptionIndex.value >= 0
-            ? selectedOptionIndex.value
-            : selectable.length - 1;
-      } else {
-        focusedIndex.value =
-          focusedIndex.value > 0
-            ? focusedIndex.value - 1
-            : selectable.length - 1;
-      }
-      scrollToFocusedOption();
-      break;
-
-    case "Home":
-      event.preventDefault();
-      focusedIndex.value = 0;
-      scrollToFocusedOption();
-      break;
-
-    case "End":
-      event.preventDefault();
-      loadedOptionsCount.value = loadableOptions.value?.length ?? 0;
-      focusedIndex.value = selectableOptions.value.length - 1;
-      scrollToFocusedOption();
-      break;
-
-    case "Enter":
-    case " ":
-      if (focusedIndex.value >= 0 && focusedIndex.value < selectable.length) {
-        event.preventDefault();
-        handleSelect(selectable[focusedIndex.value]);
-      }
-      break;
-
-    case "Escape":
-      event.preventDefault();
-      isOpen.value = false;
-      focusedIndex.value = -1;
-      break;
-
-    case "Tab":
-      // Focus trap: prevent Tab from leaving dropdown
-      event.preventDefault();
-      // If no option is focused yet, start from selected option (or first if none selected)
-      if (focusedIndex.value < 0) {
-        focusedIndex.value =
-          selectedOptionIndex.value >= 0 ? selectedOptionIndex.value : 0;
-      } else if (event.shiftKey) {
-        // Shift+Tab: move to previous option (traverse all options, including disabled/readonly)
-        if (focusedIndex.value <= 0) {
-          focusedIndex.value = selectable.length - 1;
-        } else {
-          focusedIndex.value--;
-        }
-      } else {
-        // Tab: move to next option (traverse all options, including disabled/readonly)
-        if (focusedIndex.value >= selectable.length - 1) {
-          focusedIndex.value = 0;
-        } else {
-          focusedIndex.value++;
-        }
-      }
-      // Force focus update even if current option is disabled/readonly
-      scrollToFocusedOption();
-      break;
-  }
+  const hasNoOptions = selectableOptions.value.length === 0;
+  if (hasNoOptions && event.key !== "Escape") return;
+  optionsKeyHandlers[event.key]?.(event);
 };
+
+/**
+ * Wraps a focus move into a key handler: the key loses its default action and the newly focused
+ * option receives the native focus.
+ */
+const moveFocusOnKey =
+  (moveFocus: (event: KeyboardEvent) => void) => (event: KeyboardEvent) => {
+    event.preventDefault();
+    moveFocus(event);
+    scrollToFocusedOption();
+  };
+
+const optionsKeyHandlers: Record<string, (event: KeyboardEvent) => void> = {
+  ArrowDown: moveFocusOnKey(focusOptionBelow),
+  ArrowUp: moveFocusOnKey(focusOptionAbove),
+  Home: moveFocusOnKey(focusFirstOption),
+  End: moveFocusOnKey(focusLastOption),
+  Tab: moveFocusOnKey(focusOptionByTab),
+  Enter: selectFocusedOption,
+  " ": selectFocusedOption,
+  Escape: closeOptionsFromKeyboard,
+};
+
+/** ArrowDown: the next option, or the selected (else first) one when none is focused. */
+function focusOptionBelow() {
+  if (focusedIndex.value < 0) {
+    focusSelectedOrFirstOption();
+  } else {
+    focusNextOption();
+  }
+}
+
+/** ArrowUp: the previous option, or the selected (else last) one when none is focused. */
+function focusOptionAbove() {
+  if (focusedIndex.value < 0) {
+    focusSelectedOrLastOption();
+  } else {
+    focusPreviousOption();
+  }
+}
+
+/** Tab moves like ArrowDown, Shift+Tab like ArrowUp; both start from the selected option. */
+function focusOptionByTab(event: KeyboardEvent) {
+  if (focusedIndex.value < 0) {
+    focusSelectedOrFirstOption();
+  } else if (event.shiftKey) {
+    focusPreviousOption();
+  } else {
+    focusNextOption();
+  }
+}
+
+function focusFirstOption() {
+  focusedIndex.value = 0;
+}
+
+function focusSelectedOrFirstOption() {
+  focusedIndex.value =
+    selectedOptionIndex.value >= 0 ? selectedOptionIndex.value : 0;
+}
+
+function focusSelectedOrLastOption() {
+  if (selectedOptionIndex.value >= 0) {
+    focusedIndex.value = selectedOptionIndex.value;
+  } else {
+    focusLastOption();
+  }
+}
 
 /**
  * Moves the keyboard focus to the option after the focused one.
@@ -761,6 +738,35 @@ function focusNextOption() {
   loadSelectableOptions(nextIndex + 1);
   focusedIndex.value =
     nextIndex < selectableOptions.value.length ? nextIndex : 0;
+}
+
+/** Moves the keyboard focus to the option before the focused one, wrapping to the last option. */
+function focusPreviousOption() {
+  if (focusedIndex.value > 0) {
+    focusedIndex.value -= 1;
+  } else {
+    focusLastOption();
+  }
+}
+
+/** Renders every option, so that "last" is the last option of the whole list, and focuses it. */
+function focusLastOption() {
+  loadedOptionsCount.value = loadableOptions.value?.length ?? 0;
+  focusedIndex.value = selectableOptions.value.length - 1;
+}
+
+/** Enter and Space select the focused option; they keep their default action when none is. */
+function selectFocusedOption(event: KeyboardEvent) {
+  const option = selectableOptions.value[focusedIndex.value];
+  if (!option) return;
+  event.preventDefault();
+  handleSelect(option);
+}
+
+function closeOptionsFromKeyboard(event: KeyboardEvent) {
+  event.preventDefault();
+  isOpen.value = false;
+  focusedIndex.value = -1;
 }
 
 const handleRegisterRef = (
@@ -903,7 +909,7 @@ function loadSelectableOptions(count: number) {
 function loadUntilScrollable() {
   nextTick(() => {
     const container = containerElement.value;
-    // Until calculateMaxHeight bounds the list it grows with its content and always fits.
+    // Until maxHeight bounds the list it grows with its content and always fits.
     if (!isOpen.value || !maxHeight.value || !container) return;
 
     const { scrollHeight, clientHeight } = container;
@@ -916,46 +922,21 @@ function loadUntilScrollable() {
 }
 
 function ensureSelectedOptionVisible() {
-  if (!selectedOption.value) return; // No selection
+  const selected = selectedOption.value;
+  if (!selected) return;
 
-  // When not filterable, behave exactly like FzSelect
-  if (!props.filterable) {
-    if (!props.options) return;
-    // Find the index of the selected option in props.options (including labels)
-    const optionIndexInFullArray = props.options.findIndex(
-      (opt) =>
-        isSelectableOption(opt) && opt.value === selectedOption.value?.value,
-    );
+  // The index counts group labels too: loadedOptionsCount slices loadableOptions with them.
+  const selectedIndex =
+    loadableOptions.value?.findIndex(
+      (opt) => isSelectableOption(opt) && opt.value === selected.value,
+    ) ?? -1;
+  loadOptionsThrough(selectedIndex);
+}
 
-    if (optionIndexInFullArray < 0) return; // Should not happen, but safety check
-
-    // Check if we need to load more options
-    while (loadedOptionsCount.value <= optionIndexInFullArray) {
-      if (loadedOptionsCount.value >= props.options.length) {
-        break; // All options already loaded
-      }
-      loadNextOptionsBlock();
-    }
-    return;
-  }
-
-  // When filterable, use internal filtered options
-  if (!internalFilteredOptions.value) return;
-
-  // Find the index of the selected option in internalFilteredOptions (including labels)
-  const optionIndexInFullArray = internalFilteredOptions.value.findIndex(
-    (opt) =>
-      isSelectableOption(opt) && opt.value === selectedOption.value?.value,
-  );
-
-  if (optionIndexInFullArray < 0) return; // Should not happen, but safety check
-
-  // Check if we need to load more options
-  while (loadedOptionsCount.value <= optionIndexInFullArray) {
-    if (loadedOptionsCount.value >= internalFilteredOptions.value.length) {
-      break; // All options already loaded
-    }
-    loadNextOptionsBlock();
+/** Loads blocks until the option at `index` of `loadableOptions` is rendered or the list is exhausted. */
+function loadOptionsThrough(index: number) {
+  while (loadedOptionsCount.value <= index) {
+    if (!loadNextOptionsBlock()) return;
   }
 }
 

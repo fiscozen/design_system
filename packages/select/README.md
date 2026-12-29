@@ -92,7 +92,7 @@ Options are rendered in batches for performance:
 - Scroll trigger: Loads next batch when user scrolls near bottom
 - Buffer: `OPTIONS_BUFFER` rendered option rows from bottom triggers load (`OPTIONS_HEIGHT` px per row when no option row is rendered)
 - Fill trigger: While the list fits its panel (no scrollbar, hence no scroll event), loads further batches until it can scroll or every option is rendered. Runs whenever the panel is positioned (open, resize, zoom, repositioning) and when the options change
-- Keyboard: `ArrowDown` on the last rendered option loads the next batch; `End` renders every option
+- Keyboard: `ArrowDown` and `Tab` on the last rendered option load the next batch; `End`, and `ArrowUp` or `Shift+Tab` on the first option, render every option to reach the last one
 - Selected option: Automatically loaded if beyond visible range
 
 #### Keyboard Navigation with Disabled Options

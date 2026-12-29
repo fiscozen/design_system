@@ -673,6 +673,14 @@ describe("FzSelect", () => {
     });
 
     describe("keyboard beyond the loaded options", () => {
+      const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+      const nextFrame = () => {
+        const { promise, resolve } = Promise.withResolvers<number>();
+        requestAnimationFrame(resolve);
+        return promise;
+      };
+
       const mountOpen = async (props: Record<string, unknown>) => {
         const wrapper = mount(FzSelect, {
           props: { modelValue: "", filterable: false, ...props },
@@ -682,17 +690,27 @@ describe("FzSelect", () => {
           .trigger("click");
         await flushPromises();
         // Opening focuses the first option on the next frame: let it land before pressing keys
-        const { promise: nextFrame, resolve } = Promise.withResolvers<number>();
-        requestAnimationFrame(resolve);
-        await nextFrame;
+        await nextFrame();
         return wrapper;
       };
 
-      const pressKey = async (key: string) => {
+      const option = (value: string) =>
+        document.querySelector<HTMLElement>(
+          `[role="option"][id$="-option-${value}"]`,
+        );
+
+      const focusOption = async (value: string) => {
+        option(value)?.focus();
+        await flushPromises();
+      };
+
+      const pressKey = async (key: string, init: KeyboardEventInit = {}) => {
         document
           .querySelector('[test-id="fzselect-options-container"]')
-          ?.dispatchEvent(new KeyboardEvent("keydown", { key }));
+          ?.dispatchEvent(new KeyboardEvent("keydown", { key, ...init }));
         await flushPromises();
+        // The keyboard focus reaches the option on the next frame
+        await nextFrame();
       };
 
       const renderedOptionsCount = () =>
@@ -703,19 +721,27 @@ describe("FzSelect", () => {
         label: `Option ${i}`,
       }));
 
+      // jsdom implements no scrollIntoView, which follows the focus of every option
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+
+      afterEach(() => {
+        Element.prototype.scrollIntoView = originalScrollIntoView;
+      });
+
       it("ArrowDown on the last loaded option loads the next block and focuses the following option", async () => {
-        const wrapper = await mountOpen({ options: hundredOptions });
-        wrapper.vm.focusedIndex = 24;
-        await flushPromises();
+        await mountOpen({ options: hundredOptions });
+        await focusOption("24");
 
         await pressKey("ArrowDown");
 
-        expect(wrapper.vm.focusedIndex).toBe(25);
+        expect(document.activeElement).toBe(option("25"));
         expect(renderedOptionsCount()).toBe(50);
       });
 
       it("ArrowDown on the last loaded option keeps loading past blocks made only of group labels", async () => {
-        const wrapper = await mountOpen({
+        await mountOpen({
           optionsToShow: 2,
           options: [
             { value: "a", label: "A" },
@@ -725,21 +751,47 @@ describe("FzSelect", () => {
             { value: "c", label: "C" },
           ],
         });
-        wrapper.vm.focusedIndex = 1;
-        await flushPromises();
+        await focusOption("b");
 
         await pressKey("ArrowDown");
 
-        expect(wrapper.vm.focusedIndex).toBe(2);
-        expect(wrapper.vm.focusedOptionValue).toBe("c");
+        expect(document.activeElement).toBe(option("c"));
+      });
+
+      it("Tab on the last loaded option loads the next block and focuses the following option", async () => {
+        await mountOpen({ options: hundredOptions });
+        await focusOption("24");
+
+        await pressKey("Tab");
+
+        expect(document.activeElement).toBe(option("25"));
+        expect(renderedOptionsCount()).toBe(50);
       });
 
       it("End focuses the last option of the whole list", async () => {
-        const wrapper = await mountOpen({ options: hundredOptions });
+        await mountOpen({ options: hundredOptions });
 
         await pressKey("End");
 
-        expect(wrapper.vm.focusedIndex).toBe(99);
+        expect(document.activeElement).toBe(option("99"));
+        expect(renderedOptionsCount()).toBe(100);
+      });
+
+      it("ArrowUp on the first option wraps to the last option of the whole list", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        await pressKey("ArrowUp");
+
+        expect(document.activeElement).toBe(option("99"));
+        expect(renderedOptionsCount()).toBe(100);
+      });
+
+      it("Shift+Tab on the first option wraps to the last option of the whole list", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        await pressKey("Tab", { shiftKey: true });
+
+        expect(document.activeElement).toBe(option("99"));
         expect(renderedOptionsCount()).toBe(100);
       });
     });

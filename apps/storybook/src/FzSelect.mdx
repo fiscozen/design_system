@@ -700,13 +700,13 @@ FzSelect is built with accessibility in mind and follows WCAG 2.1 AA standards:
 
 **Options Container (when dropdown is open):**
 - `ArrowDown`: Move focus to next option (on the last rendered option loads the next block; wraps to first only on the last option of the list; traverses all options including disabled/readonly)
-- `ArrowUp`: Move focus to previous option (wraps to last on first option, traverses all options including disabled/readonly)
+- `ArrowUp`: Move focus to previous option (on the first option wraps to the last option of the list, rendering every option; traverses all options including disabled/readonly)
 - `Home`: Move focus to first option (or selected option if present)
 - `End`: Move focus to the last option of the list, rendering every option
 - `Enter` / `Space`: Select focused option and close dropdown (only if option is not disabled/readonly)
 - `Escape`: Close dropdown without selecting
-- `Tab`: Move focus to next option (wraps to first on last option, traverses all options) - focus trap active
-- `Shift+Tab`: Move focus to previous option (wraps to last on first option, traverses all options) - focus trap active
+- `Tab`: Move focus to next option, like `ArrowDown` (loads the next block on the last rendered option; wraps to first only on the last option of the list) - focus trap active
+- `Shift+Tab`: Move focus to previous option, like `ArrowUp` (on the first option wraps to the last option of the list) - focus trap active
 
 **Input Field (when filterable and dropdown is open):**
 - Type: Filter options as you type (opens dropdown if closed)
