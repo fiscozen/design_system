@@ -28,11 +28,16 @@ export type FzActionOnlyIconProps = FzActionBasicProps & {
   iconVariant: IconVariant;
 };
 
+// A required prop that only one member of the FzActionProps union declares is repeated as `?: never`
+// in the other member: Vue's SFC compiler marks a prop found in a single union member `required`, and
+// would warn on every text action without `iconName`/`iconVariant` and every button without `to`.
 export type FzActionStandardIconProps = FzActionBasicProps & {
   /**
    * Text left or text center variant
    */
   variant?: "textLeft" | "textCenter";
+  iconName?: never;
+  iconVariant?: never;
   /**
    * Name of the fontawesome icon (left side)
    */
@@ -123,6 +128,7 @@ export type FzActionLinkProps = FzActionCommonProps & {
 
 export type FzActionButtonProps = FzActionCommonProps & {
   type: "action";
+  to?: never;
 };
 
 export type CustomRouteLocation =

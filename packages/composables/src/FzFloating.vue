@@ -26,7 +26,17 @@
  * </FzFloating>
  * ```
  */
-import { ref, useSlots, watch, toRef, computed, onBeforeUnmount, onMounted, toRefs } from 'vue'
+import {
+  ref,
+  useSlots,
+  watch,
+  toRef,
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  toRefs,
+  shallowReactive
+} from 'vue'
 import { useFloating } from './composables'
 import { FzFloatingProps, FzUseFloatingArgs } from './types'
 import { useMediaQuery } from './composables'
@@ -54,7 +64,8 @@ let isMounted = false
 let resizeObserver: ResizeObserver | null = null
 let openerResizeObserver: ResizeObserver | null = null
 
-const useFloatingOpts: FzUseFloatingArgs = {
+// Shallow, not deep: a deep proxy would unwrap the nested `domRef` refs that useFloating reads as refs.
+const useFloatingOpts = shallowReactive<FzUseFloatingArgs>({
   position: props.position,
   element: {
     // @ts-ignore
@@ -71,7 +82,7 @@ const useFloatingOpts: FzUseFloatingArgs = {
   callback(...args) {
     emits('fzfloating:setPosition', ...args)
   }
-}
+})
 
 // A computed, not toRefs: `position` is copied by value above, so a ref onto it never updates.
 const dynamicOpts = {
