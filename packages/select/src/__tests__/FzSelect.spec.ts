@@ -593,6 +593,15 @@ describe("FzSelect", () => {
         element.getAttribute("test-id") === "fzselect-options-container";
       const contentHeight = (element: Element) =>
         element.querySelectorAll('[role="option"]').length * ROW_HEIGHT;
+      // Resolves the list's max-height as a browser does: `layout.listHeight` stands in for the
+      // viewport space, which the max-height writes as calc(100vh - …), and every px term
+      // outside that calc caps it further.
+      const maxListHeight = (element: Element) => {
+        const maxHeight = (element as HTMLElement).style.maxHeight;
+        const pxTerms =
+          maxHeight.replace(/calc\([^)]*\)/g, "").match(/[\d.]+px/g) ?? [];
+        return Math.min(layout.listHeight, ...pxTerms.map(parseFloat));
+      };
 
       const mountOpen = async (props: Record<string, unknown>) => {
         const wrapper = mount(FzSelect, {
@@ -642,7 +651,7 @@ describe("FzSelect", () => {
         vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(
           function (this: Element) {
             return isOptionsList(this)
-              ? Math.min(contentHeight(this), layout.listHeight)
+              ? Math.min(contentHeight(this), maxListHeight(this))
               : 0;
           },
         );
@@ -659,8 +668,55 @@ describe("FzSelect", () => {
         vi.restoreAllMocks();
       });
 
-      it("loads further blocks on open until the list can scroll", async () => {
+      it("caps the list at 382px by default, so on a tall window the first block already scrolls", async () => {
         await mountOpen({ options: hundredOptions });
+
+        expect(optionsList().clientHeight).toBe(382);
+        expect(renderedOptionsCount()).toBe(25);
+        expect(optionsList().scrollHeight).toBeGreaterThan(
+          optionsList().clientHeight,
+        );
+      });
+
+      it("caps the list at 382px by default when it opens above the opener", async () => {
+        vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue({
+          x: 0,
+          y: 1300,
+          top: 1300,
+          bottom: 1344,
+          left: 0,
+          right: 300,
+          width: 300,
+          height: 44,
+          toJSON: () => ({}),
+        });
+
+        await mountOpen({ options: hundredOptions, position: "top-start" });
+
+        expect(optionsList().clientHeight).toBe(382);
+      });
+
+      it("caps the list at the space above the opener when that is less than 382px", async () => {
+        await mountOpen({ options: hundredOptions, position: "top-start" });
+
+        // The stubbed opener starts 100px from the top of the viewport
+        expect(optionsList().clientHeight).toBe(100);
+      });
+
+      it("lets floatingPanelMaxHeight replace the 382px default", async () => {
+        await mountOpen({
+          options: hundredOptions,
+          floatingPanelMaxHeight: "1200px",
+        });
+
+        expect(optionsList().clientHeight).toBe(1200);
+      });
+
+      it("loads further blocks on open until the list can scroll", async () => {
+        await mountOpen({
+          options: hundredOptions,
+          floatingPanelMaxHeight: "1200px",
+        });
 
         expect(renderedOptionsCount()).toBe(50);
         expect(optionsList().scrollHeight).toBeGreaterThan(
@@ -669,7 +725,10 @@ describe("FzSelect", () => {
       });
 
       it("stops loading on open once every option is rendered", async () => {
-        await mountOpen({ options: hundredOptions.slice(0, 30) });
+        await mountOpen({
+          options: hundredOptions.slice(0, 30),
+          floatingPanelMaxHeight: "1200px",
+        });
 
         expect(renderedOptionsCount()).toBe(30);
       });
@@ -677,6 +736,7 @@ describe("FzSelect", () => {
       it("loads further blocks when the options change while open", async () => {
         const wrapper = await mountOpen({
           options: hundredOptions.slice(0, 10),
+          floatingPanelMaxHeight: "1200px",
         });
 
         await wrapper.setProps({ options: hundredOptions });
@@ -685,15 +745,16 @@ describe("FzSelect", () => {
         expect(renderedOptionsCount()).toBe(50);
       });
 
-      it("loads further blocks when the available space grows", async () => {
-        layout.listHeight = 400;
-        await mountOpen({ options: hundredOptions });
-        expect(renderedOptionsCount()).toBe(25);
+      it("loads further blocks when the available space grows, up to the 382px default", async () => {
+        layout.listHeight = 100;
+        await mountOpen({ options: hundredOptions, optionsToShow: 5 });
+        expect(renderedOptionsCount()).toBe(5);
 
         layout.listHeight = 1200;
         window.dispatchEvent(new Event("resize"));
 
-        await vi.waitFor(() => expect(renderedOptionsCount()).toBe(50));
+        // Blocks of 5 rows of 36px: 360px still fits 382px, 540px scrolls
+        await vi.waitFor(() => expect(renderedOptionsCount()).toBe(15));
       });
 
       it("loads the next block when the scroll is within five real rows of the end", async () => {

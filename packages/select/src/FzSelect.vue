@@ -51,6 +51,7 @@ import {
 
 import {
   calculateContainerWidth,
+  DEFAULT_MAX_HEIGHT,
   MIN_WIDTH,
   OPTIONS_HEIGHT,
   OPTIONS_BUFFER,
@@ -471,9 +472,10 @@ const calculateMaxHeight = (
       const bottom = openerRect.value?.bottom ?? 0;
       const top = openerRect.value?.top ?? 0;
       const pos = actualPosition.value ? actualPosition.value : position.value;
-      maxHeight.value = pos.includes("bottom")
+      const availableHeight = pos.includes("bottom")
         ? `calc(100vh - ${bottom}px - ${OPTIONS_BUFFER * OPTIONS_HEIGHT}px)`
         : `${top}px`;
+      maxHeight.value = `min(${DEFAULT_MAX_HEIGHT}px, ${availableHeight})`;
     }
     loadUntilScrollable();
   });

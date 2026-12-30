@@ -1058,6 +1058,54 @@ export const LazyLoadingTallList: SelectStory = {
   }
 }
 
+export const LazyLoadingDefaultMaxHeight: SelectStory = {
+  ...Template,
+  args: {
+    ...Template.args,
+    environment: 'backoffice',
+    options: Array.from({ length: 100 }, (_, i) => ({
+      value: i.toString(),
+      label: `Option ${i}`
+    }))
+  },
+  parameters: {
+    viewport: {
+      options: {
+        tallDesktop: { name: 'Tall desktop', styles: { width: '1920px', height: '1450px' } }
+      }
+    }
+  },
+  globals: {
+    viewport: { value: 'tallDesktop', isRotated: false }
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const optionsList = () =>
+      document.querySelector('[test-id="fzselect-options-container"]') as HTMLElement
+    const renderedOptionsCount = () => document.querySelectorAll('[role="option"]').length
+
+    await step('The panel opens at 382px and scrolls, with more room below the opener', async () => {
+      const opener = canvas.getByRole('button', { name: /select/i })
+      await expect(window.innerHeight - opener.getBoundingClientRect().bottom).toBeGreaterThan(382)
+
+      await userEvent.click(opener)
+
+      await waitFor(() => {
+        expect(optionsList().getBoundingClientRect().height).toBe(382)
+        expect(optionsList().scrollHeight).toBeGreaterThan(optionsList().clientHeight)
+      })
+      await expect(renderedOptionsCount()).toBe(25)
+    })
+
+    await step('Scrolling to the end of the list loads the next block', async () => {
+      optionsList().scrollTop = optionsList().scrollHeight
+
+      await waitFor(() => expect(renderedOptionsCount()).toBe(50))
+      await expect(optionsList().getBoundingClientRect().height).toBe(382)
+    })
+  }
+}
+
 export const PreSelected: SelectStory = {
   render: (args) => ({
     components: { FzSelect },

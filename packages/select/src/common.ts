@@ -18,6 +18,15 @@ export const MIN_WIDTH = 240;
 export const OPTIONS_HEIGHT = 20;
 
 /**
+ * Default maximum height of the dropdown panel in pixels, still limited by the available space
+ *
+ * 10.5 backoffice rows of 36px plus the 4px top padding: the half-visible row shows that the
+ * list scrolls, and the first block of 25 rows always overflows it. `floatingPanelMaxHeight`
+ * replaces it.
+ */
+export const DEFAULT_MAX_HEIGHT = 382;
+
+/**
  * Number of option heights to use as buffer for lazy loading
  *
  * Triggers loading of next batch before reaching absolute bottom.

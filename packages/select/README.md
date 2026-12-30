@@ -91,9 +91,13 @@ Options are rendered in batches for performance:
 - Initial load: First `optionsToShow` (default 25) options
 - Scroll trigger: Loads next batch when user scrolls near bottom
 - Buffer: `OPTIONS_BUFFER` rendered option rows from bottom triggers load (`OPTIONS_HEIGHT` px per row when no option row is rendered)
-- Fill trigger: While the list fits its panel (no scrollbar, hence no scroll event), loads further batches until it can scroll or every option is rendered. Runs whenever the panel is positioned (open, resize, zoom, repositioning) and when the options change
+- Fill trigger: While the list fits its panel (no scrollbar, hence no scroll event), loads further batches until it can scroll or every option is rendered. Runs whenever the panel is positioned (open, resize, zoom, repositioning) and when the options change. With the default panel height the first 25 rows already overflow, so it acts on a small `optionsToShow` or a tall `floatingPanelMaxHeight`
 - Keyboard: `ArrowDown` and `Tab` on the last rendered option load the next batch; `End` renders every option to reach the last one. `ArrowUp` and `Shift+Tab` load nothing: on the first option they wrap to the last one only when every option is rendered
 - Selected option: Automatically loaded if beyond visible range
+
+#### Panel Height
+
+The options panel is at most `DEFAULT_MAX_HEIGHT` tall (382px: 10.5 backoffice rows of 36px plus the 4px top padding), and never taller than the space between the opener and the viewport edge. The half-visible row shows that the list scrolls, and the first block of 25 rows always overflows it, at any window size or zoom. `floatingPanelMaxHeight` (any CSS value, e.g. `'600px'`) replaces both limits.
 
 #### Keyboard Navigation with Disabled Options
 

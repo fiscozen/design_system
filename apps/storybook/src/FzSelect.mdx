@@ -18,7 +18,7 @@ A dropdown select component that combines text input with dropdown selection. Su
 - **Icon Support**: Customizable left and right icons with variants
 - **Validation States**: Error messages and help text via slots
 - **Accessibility**: Complete ARIA support and WCAG 2.1 AA compliance
-- **Floating Panel**: Smart positioning with viewport constraints
+- **Floating Panel**: Smart positioning with viewport constraints; at most 382px tall by default (`floatingPanelMaxHeight` overrides it)
 
 ## Installation
 
@@ -271,7 +271,7 @@ const options = [
       <td><code>floatingPanelMaxHeight</code></td>
       <td><code>string</code></td>
       <td><code>undefined</code></td>
-      <td>Maximum height constraint for the dropdown panel (CSS value, e.g., '300px'). If not provided, height is calculated automatically based on viewport</td>
+      <td>Maximum height of the dropdown panel (CSS value, e.g., '600px'). If not provided, the panel is at most 382px tall (10.5 backoffice rows), and never taller than the space between the input and the viewport edge. The value given replaces both limits</td>
     </tr>
     <tr>
       <td><code>size</code></td>
@@ -732,6 +732,7 @@ FzSelect is built with accessibility in mind and follows WCAG 2.1 AA standards:
 
 - Use `delayTime` to control debounce timing for remote loading scenarios (default 500ms)
 - For large option lists (100+ items), lazy loading is automatic (adjust `optionsToShow` if needed)
+- The panel is at most 382px tall by default, so the first 25 options always overflow it and the list loads more as the user scrolls. Pass `floatingPanelMaxHeight` for a taller or shorter panel; when the panel is taller than the rendered options (or `optionsToShow` is small), further blocks load until the list can scroll
 - Use `filterFn` for custom filtering logic if you need more control than Fuse.js provides
 - Use `filterable: false` if you're handling all filtering through remote loading
 - The component automatically handles lazy loading - no manual optimization needed
