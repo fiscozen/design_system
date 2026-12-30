@@ -271,7 +271,7 @@ const options = [
       <td><code>floatingPanelMaxHeight</code></td>
       <td><code>string</code></td>
       <td><code>undefined</code></td>
-      <td>Maximum height of the dropdown panel (CSS value, e.g., '600px'). If not provided, the panel is at most 382px tall (10.5 backoffice rows), and never taller than the space between the input and the viewport edge. The value given replaces both limits</td>
+      <td>Maximum height of the dropdown panel (CSS value, e.g., '600px'). If not provided, the panel is at most 382px tall (10.5 backoffice rows), and never taller than the available space: the space below the input minus a 100px margin, or the space above it. The value given replaces both limits, so a value taller than the window makes a panel that ends below the screen: prefer an expression such as <code>min(600px, 60vh)</code></td>
     </tr>
     <tr>
       <td><code>size</code></td>

@@ -97,7 +97,7 @@ Options are rendered in batches for performance:
 
 #### Panel Height
 
-The options panel is at most `DEFAULT_MAX_HEIGHT` tall (382px: 10.5 backoffice rows of 36px plus the 4px top padding), and never taller than the space between the opener and the viewport edge. The half-visible row shows that the list scrolls, and the first block of 25 rows always overflows it, at any window size or zoom. `floatingPanelMaxHeight` (any CSS value, e.g. `'600px'`) replaces both limits.
+The options panel is at most `DEFAULT_MAX_HEIGHT` tall (382px: 10.5 backoffice rows of 36px plus the 4px top padding), and never taller than the available space: the space below the opener minus a 100px margin, or the space above it. The half-visible row shows that the list scrolls, and the first block of 25 rows always overflows it, at any window size or zoom. Rows with a `subtitle` are 58px tall, so the panel shows about 6 of them. `floatingPanelMaxHeight` (any CSS value, e.g. `'600px'`) replaces both limits: a value taller than the window makes a panel that ends below the screen, so prefer an expression such as `min(600px, 60vh)`.
 
 #### Keyboard Navigation with Disabled Options
 
