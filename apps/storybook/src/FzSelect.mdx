@@ -11,14 +11,14 @@ A dropdown select component that combines text input with dropdown selection. Su
 - **Standard Select**: Default behavior - simple dropdown selection
 - **Filterable Mode**: Enable with `filterable: true` - options are filtered as the user types using Fuse.js or custom filter functions
 - **Debounced Input**: Input events are debounced for better performance
-- **Lazy Loading**: Efficient rendering for large option lists (loads 25 options initially, more on scroll)
+- **Lazy Loading**: Efficient rendering for large option lists (loads 25 options initially, more on scroll, and more until the list can scroll when it fits its panel)
 - **Full Keyboard Navigation**: Arrow keys, Home, End, Enter, Escape, and Tab support (skips disabled options)
 - **Custom Filtering**: Use built-in Fuse.js search or provide custom async filter functions
 - **Remote Loading**: Support for loading options asynchronously from APIs
 - **Icon Support**: Customizable left and right icons with variants
 - **Validation States**: Error messages and help text via slots
 - **Accessibility**: Complete ARIA support and WCAG 2.1 AA compliance
-- **Floating Panel**: Smart positioning with viewport constraints
+- **Floating Panel**: Smart positioning with viewport constraints; at most 382px tall by default (`floatingPanelMaxHeight` overrides it)
 
 ## Installation
 
@@ -235,7 +235,7 @@ const options = [
       <td><code>optionsToShow</code></td>
       <td><code>number</code></td>
       <td><code>25</code></td>
-      <td>Number of options to show initially (for lazy loading). More options load as user scrolls</td>
+      <td>Number of options rendered per lazy-loading block. More blocks load as the user scrolls, and until the list can scroll when it fits its panel</td>
     </tr>
     <tr>
       <td><code>noResultsMessage</code></td>
@@ -271,7 +271,7 @@ const options = [
       <td><code>floatingPanelMaxHeight</code></td>
       <td><code>string</code></td>
       <td><code>undefined</code></td>
-      <td>Maximum height constraint for the dropdown panel (CSS value, e.g., '300px'). If not provided, height is calculated automatically based on viewport</td>
+      <td>Maximum height of the dropdown panel (CSS value, e.g., '600px'). If not provided, the panel is at most 382px tall (10.5 backoffice rows), and never taller than the available space: the space below the input minus a 100px margin, or the space above it. The value given replaces both limits, so a value taller than the window makes a panel that ends below the screen: prefer an expression such as <code>min(600px, 60vh)</code></td>
     </tr>
     <tr>
       <td><code>size</code></td>
@@ -699,14 +699,14 @@ FzSelect is built with accessibility in mind and follows WCAG 2.1 AA standards:
 - `Shift+Tab`: Move focus to previous element
 
 **Options Container (when dropdown is open):**
-- `ArrowDown`: Move focus to next option (wraps to first on last option, traverses all options including disabled/readonly)
-- `ArrowUp`: Move focus to previous option (wraps to last on first option, traverses all options including disabled/readonly)
+- `ArrowDown`: Move focus to next option (on the last rendered option loads the next block; wraps to first only on the last option of the list; traverses all options including disabled/readonly)
+- `ArrowUp`: Move focus to previous option (on the first option wraps to the last option only when every option is rendered, otherwise stays: `End` goes to the last option; traverses all options including disabled/readonly)
 - `Home`: Move focus to first option (or selected option if present)
-- `End`: Move focus to last option
+- `End`: Move focus to the last option of the list, rendering every option
 - `Enter` / `Space`: Select focused option and close dropdown (only if option is not disabled/readonly)
 - `Escape`: Close dropdown without selecting
-- `Tab`: Move focus to next option (wraps to first on last option, traverses all options) - focus trap active
-- `Shift+Tab`: Move focus to previous option (wraps to last on first option, traverses all options) - focus trap active
+- `Tab`: Move focus to next option, like `ArrowDown` (loads the next block on the last rendered option; wraps to first only on the last option of the list) - focus trap active
+- `Shift+Tab`: Move focus to previous option, like `ArrowUp` (on the first option wraps to the last option only when every option is rendered) - focus trap active
 
 **Input Field (when filterable and dropdown is open):**
 - Type: Filter options as you type (opens dropdown if closed)
@@ -732,6 +732,7 @@ FzSelect is built with accessibility in mind and follows WCAG 2.1 AA standards:
 
 - Use `delayTime` to control debounce timing for remote loading scenarios (default 500ms)
 - For large option lists (100+ items), lazy loading is automatic (adjust `optionsToShow` if needed)
+- The panel is at most 382px tall by default, so the first 25 options always overflow it and the list loads more as the user scrolls. Pass `floatingPanelMaxHeight` for a taller or shorter panel; when the panel is taller than the rendered options (or `optionsToShow` is small), further blocks load until the list can scroll
 - Use `filterFn` for custom filtering logic if you need more control than Fuse.js provides
 - Use `filterable: false` if you're handling all filtering through remote loading
 - The component automatically handles lazy loading - no manual optimization needed

@@ -35,7 +35,7 @@ The `FzSelect` component is a unified dropdown select component that supports bo
 2. After `delayTime` ms → `debouncedSearchValue` updates
 3. `updateFilteredOptions()` called → applies `filterFn` or Fuse.js
 4. `internalFilteredOptions` updated → triggers `visibleOptions` reset
-5. Scroll triggers lazy loading → `visibleOptions` expands
+5. Scroll, a list that fits its panel, or keyboard navigation past the rendered options triggers lazy loading → `visibleOptions` expands
 
 ### Code Organization
 
@@ -90,8 +90,14 @@ The component supports three filtering modes:
 Options are rendered in batches for performance:
 - Initial load: First `optionsToShow` (default 25) options
 - Scroll trigger: Loads next batch when user scrolls near bottom
-- Buffer: `OPTIONS_BUFFER * OPTIONS_HEIGHT` pixels from bottom triggers load
+- Buffer: `OPTIONS_BUFFER` rendered option rows from bottom triggers load (`OPTIONS_HEIGHT` px per row when no option row is rendered)
+- Fill trigger: While the list fits its panel (no scrollbar, hence no scroll event), loads further batches until it can scroll or every option is rendered. Runs whenever the panel is positioned (open, resize, zoom, repositioning) and when the options change. With the default panel height the first 25 rows already overflow, so it acts on a small `optionsToShow` or a tall `floatingPanelMaxHeight`
+- Keyboard: `ArrowDown` and `Tab` on the last rendered option load the next batch; `End` renders every option to reach the last one. `ArrowUp` and `Shift+Tab` load nothing: on the first option they wrap to the last one only when every option is rendered
 - Selected option: Automatically loaded if beyond visible range
+
+#### Panel Height
+
+The options panel is at most `DEFAULT_MAX_HEIGHT` tall (382px: 10.5 backoffice rows of 36px plus the 4px top padding), and never taller than the available space: the space below the opener minus a 100px margin, or the space above it. The half-visible row shows that the list scrolls, and the first block of 25 rows always overflows it, at any window size or zoom. Rows with a `subtitle` are 58px tall, so the panel shows about 6 of them. `floatingPanelMaxHeight` (any CSS value, e.g. `'600px'`) replaces both limits: a value taller than the window makes a panel that ends below the screen, so prefer an expression such as `min(600px, 60vh)`.
 
 #### Keyboard Navigation with Disabled Options
 

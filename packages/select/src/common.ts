@@ -10,11 +10,21 @@
 export const MIN_WIDTH = 240;
 
 /**
- * Height of a single option element in pixels
+ * Nominal height of a single option element in pixels
  *
- * Used for calculating max height and lazy loading buffer.
+ * Sizes the viewport margin of the max height, and stands in for the rendered row height in the
+ * lazy loading buffer when no option row is rendered to measure.
  */
 export const OPTIONS_HEIGHT = 20;
+
+/**
+ * Default maximum height of the dropdown panel in pixels, still limited by the available space
+ *
+ * 10.5 backoffice rows of 36px plus the 4px top padding: the half-visible row shows that the
+ * list scrolls, and the first block of 25 rows always overflows it. `floatingPanelMaxHeight`
+ * replaces it.
+ */
+export const DEFAULT_MAX_HEIGHT = 382;
 
 /**
  * Number of option heights to use as buffer for lazy loading

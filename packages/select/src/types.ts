@@ -116,7 +116,10 @@ interface FzSelectBaseProps extends FzFloatingProps {
    */
   extOpener?: HTMLElement;
   /**
-   * Maximum height constraint for the dropdown panel (CSS value, e.g., '300px')
+   * Maximum height constraint for the dropdown panel (CSS value, e.g., '300px').
+   * Replaces the default: at most 382px, and never taller than the space below the opener minus a
+   * 100px margin, or the space above it. A value taller than the window makes a panel that ends below
+   * the screen: prefer an expression such as `min(600px, 60vh)`.
    */
   floatingPanelMaxHeight?: string;
   /**

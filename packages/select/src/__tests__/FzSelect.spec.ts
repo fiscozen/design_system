@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import FzSelect from "../FzSelect.vue";
 import { calculateContainerWidth } from "../common";
 
@@ -583,6 +583,373 @@ describe("FzSelect", () => {
       await wrapper.vm.$nextTick();
       const options = document.querySelectorAll('button[role="option"]');
       expect(options.length).toBe(25);
+    });
+
+    describe("when the list is taller than the loaded options", () => {
+      const ROW_HEIGHT = 36;
+      const layout = { listHeight: 0 };
+
+      const isOptionsList = (element: Element) =>
+        element.getAttribute("test-id") === "fzselect-options-container";
+      const contentHeight = (element: Element) =>
+        element.querySelectorAll('[role="option"]').length * ROW_HEIGHT;
+      // Resolves the list's max-height as a browser does: `layout.listHeight` stands in for the
+      // viewport space, which the max-height writes as calc(100vh - …), and every px term
+      // outside that calc caps it further.
+      const maxListHeight = (element: Element) => {
+        const maxHeight = (element as HTMLElement).style.maxHeight;
+        const pxTerms =
+          maxHeight.replace(/calc\([^)]*\)/g, "").match(/[\d.]+px/g) ?? [];
+        return Math.min(layout.listHeight, ...pxTerms.map(parseFloat));
+      };
+
+      const mountOpen = async (props: Record<string, unknown>) => {
+        const wrapper = mount(FzSelect, {
+          props: { modelValue: "", ...props },
+        });
+        await wrapper
+          .find('button[test-id="fzselect-opener"]')
+          .trigger("click");
+        await flushPromises();
+        return wrapper;
+      };
+
+      const optionsList = () =>
+        document.querySelector(
+          '[test-id="fzselect-options-container"]',
+        ) as HTMLElement;
+      const renderedOptionsCount = () =>
+        document.querySelectorAll('button[role="option"]').length;
+
+      const hundredOptions = Array.from({ length: 100 }, (_, i) => ({
+        value: `${i}`,
+        label: `Option ${i}`,
+      }));
+
+      // Lays the options list out as a browser does: every option row is ROW_HEIGHT tall and the
+      // list grows with its rows up to `layout.listHeight`, then scrolls. jsdom has no layout
+      // engine, so without this every height reads 0, and FzFloating, finding a zero-size
+      // opener, never positions the panel nor reports it to calculateMaxHeight.
+      beforeEach(() => {
+        layout.listHeight = 1200;
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+          x: 0,
+          y: 100,
+          top: 100,
+          bottom: 144,
+          left: 0,
+          right: 300,
+          width: 300,
+          height: 44,
+          toJSON: () => ({}),
+        });
+        vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(
+          function (this: Element) {
+            return isOptionsList(this) ? contentHeight(this) : 0;
+          },
+        );
+        vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(
+          function (this: Element) {
+            return isOptionsList(this)
+              ? Math.min(contentHeight(this), maxListHeight(this))
+              : 0;
+          },
+        );
+        vi.spyOn(
+          HTMLElement.prototype,
+          "offsetHeight",
+          "get",
+        ).mockImplementation(function (this: HTMLElement) {
+          return this.getAttribute("role") === "option" ? ROW_HEIGHT : 0;
+        });
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      it("caps the list at 382px by default, so on a tall window the first block already scrolls", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        expect(optionsList().clientHeight).toBe(382);
+        expect(renderedOptionsCount()).toBe(25);
+        expect(optionsList().scrollHeight).toBeGreaterThan(
+          optionsList().clientHeight,
+        );
+      });
+
+      it("caps the list at 382px by default when it opens above the opener", async () => {
+        vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue({
+          x: 0,
+          y: 1300,
+          top: 1300,
+          bottom: 1344,
+          left: 0,
+          right: 300,
+          width: 300,
+          height: 44,
+          toJSON: () => ({}),
+        });
+
+        await mountOpen({ options: hundredOptions, position: "top-start" });
+
+        expect(optionsList().clientHeight).toBe(382);
+      });
+
+      it("caps the list at the space above the opener when that is less than 382px", async () => {
+        await mountOpen({ options: hundredOptions, position: "top-start" });
+
+        // The stubbed opener starts 100px from the top of the viewport
+        expect(optionsList().clientHeight).toBe(100);
+      });
+
+      it("lets floatingPanelMaxHeight replace the 382px default", async () => {
+        await mountOpen({
+          options: hundredOptions,
+          floatingPanelMaxHeight: "1200px",
+        });
+
+        expect(optionsList().clientHeight).toBe(1200);
+      });
+
+      it("loads further blocks on open until the list can scroll", async () => {
+        await mountOpen({
+          options: hundredOptions,
+          floatingPanelMaxHeight: "1200px",
+        });
+
+        expect(renderedOptionsCount()).toBe(50);
+        expect(optionsList().scrollHeight).toBeGreaterThan(
+          optionsList().clientHeight,
+        );
+      });
+
+      it("stops loading on open once every option is rendered", async () => {
+        await mountOpen({
+          options: hundredOptions.slice(0, 30),
+          floatingPanelMaxHeight: "1200px",
+        });
+
+        expect(renderedOptionsCount()).toBe(30);
+      });
+
+      it("loads further blocks when the options change while open", async () => {
+        const wrapper = await mountOpen({
+          options: hundredOptions.slice(0, 10),
+          floatingPanelMaxHeight: "1200px",
+        });
+
+        await wrapper.setProps({ options: hundredOptions });
+        await flushPromises();
+
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("loads further blocks when the available space grows, up to the 382px default", async () => {
+        layout.listHeight = 100;
+        await mountOpen({ options: hundredOptions, optionsToShow: 5 });
+        expect(renderedOptionsCount()).toBe(5);
+
+        layout.listHeight = 1200;
+        window.dispatchEvent(new Event("resize"));
+
+        // Blocks of 5 rows of 36px: 360px still fits 382px, 540px scrolls
+        await vi.waitFor(() => expect(renderedOptionsCount()).toBe(15));
+      });
+
+      it("loads the next block when the scroll is within five real rows of the end", async () => {
+        layout.listHeight = 200;
+        await mountOpen({ options: hundredOptions });
+        const list = optionsList();
+
+        // 25 rows of 36px: 900px of content, 200px visible, 5 rows = 180px of threshold
+        Object.defineProperty(list, "scrollTop", {
+          configurable: true,
+          writable: true,
+          value: 550,
+        });
+        list.dispatchEvent(new Event("scroll"));
+        await flushPromises();
+
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("does not load the next block before the scroll is within five real rows of the end", async () => {
+        layout.listHeight = 200;
+        await mountOpen({ options: hundredOptions });
+        const list = optionsList();
+
+        Object.defineProperty(list, "scrollTop", {
+          configurable: true,
+          writable: true,
+          value: 500,
+        });
+        list.dispatchEvent(new Event("scroll"));
+        await flushPromises();
+
+        expect(renderedOptionsCount()).toBe(25);
+      });
+    });
+
+    describe("keyboard beyond the loaded options", () => {
+      const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+      const nextFrame = () => {
+        const { promise, resolve } = Promise.withResolvers<number>();
+        requestAnimationFrame(resolve);
+        return promise;
+      };
+
+      const mountOpen = async (props: Record<string, unknown>) => {
+        const wrapper = mount(FzSelect, {
+          props: { modelValue: "", filterable: false, ...props },
+        });
+        await wrapper
+          .find('button[test-id="fzselect-opener"]')
+          .trigger("click");
+        await flushPromises();
+        // Opening focuses the first option on the next frame: let it land before pressing keys
+        await nextFrame();
+        return wrapper;
+      };
+
+      const option = (value: string) =>
+        document.querySelector<HTMLElement>(
+          `[role="option"][id$="-option-${value}"]`,
+        );
+
+      const focusOption = async (value: string) => {
+        option(value)?.focus();
+        await flushPromises();
+      };
+
+      const pressKey = async (key: string, init: KeyboardEventInit = {}) => {
+        document
+          .querySelector('[test-id="fzselect-options-container"]')
+          ?.dispatchEvent(new KeyboardEvent("keydown", { key, ...init }));
+        await flushPromises();
+        // The keyboard focus reaches the option on the next frame
+        await nextFrame();
+      };
+
+      const renderedOptionsCount = () =>
+        document.querySelectorAll('button[role="option"]').length;
+
+      const hundredOptions = Array.from({ length: 100 }, (_, i) => ({
+        value: `${i}`,
+        label: `Option ${i}`,
+      }));
+
+      // jsdom implements no scrollIntoView, which follows the focus of every option
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+
+      afterEach(() => {
+        Element.prototype.scrollIntoView = originalScrollIntoView;
+      });
+
+      it("ArrowDown on the last loaded option loads the next block and focuses the following option", async () => {
+        await mountOpen({ options: hundredOptions });
+        await focusOption("24");
+
+        await pressKey("ArrowDown");
+
+        expect(document.activeElement).toBe(option("25"));
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("ArrowDown on the last loaded option keeps loading past blocks made only of group labels", async () => {
+        await mountOpen({
+          optionsToShow: 2,
+          options: [
+            { value: "a", label: "A" },
+            { value: "b", label: "B" },
+            { kind: "label", label: "Group 1" },
+            { kind: "label", label: "Group 2" },
+            { value: "c", label: "C" },
+          ],
+        });
+        await focusOption("b");
+
+        await pressKey("ArrowDown");
+
+        expect(document.activeElement).toBe(option("c"));
+      });
+
+      it("Tab on the last loaded option loads the next block and focuses the following option", async () => {
+        await mountOpen({ options: hundredOptions });
+        await focusOption("24");
+
+        await pressKey("Tab");
+
+        expect(document.activeElement).toBe(option("25"));
+        expect(renderedOptionsCount()).toBe(50);
+      });
+
+      it("End focuses the last option of the whole list", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        await pressKey("End");
+
+        expect(document.activeElement).toBe(option("99"));
+        expect(renderedOptionsCount()).toBe(100);
+      });
+
+      it("ArrowUp on the first option stays there while options remain unrendered", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        await pressKey("ArrowUp");
+
+        expect(document.activeElement).toBe(option("0"));
+        expect(renderedOptionsCount()).toBe(25);
+      });
+
+      it("ArrowUp on the first option wraps to the last option once every option is rendered", async () => {
+        await mountOpen({ options: hundredOptions.slice(0, 30) });
+        await pressKey("End");
+        await pressKey("Home");
+
+        await pressKey("ArrowUp");
+
+        expect(document.activeElement).toBe(option("29"));
+      });
+
+      it("Shift+Tab on the first option stays there while options remain unrendered", async () => {
+        await mountOpen({ options: hundredOptions });
+
+        await pressKey("Tab", { shiftKey: true });
+
+        expect(document.activeElement).toBe(option("0"));
+        expect(renderedOptionsCount()).toBe(25);
+      });
+
+      it("ArrowUp from the filter input with no selection focuses the first option while options remain unrendered", async () => {
+        const wrapper = await mountOpen({
+          filterable: true,
+          options: hundredOptions,
+        });
+
+        await wrapper.find("input").trigger("keydown", { key: "ArrowUp" });
+        await flushPromises();
+        await nextFrame();
+
+        expect(document.activeElement).toBe(option("0"));
+        expect(renderedOptionsCount()).toBe(25);
+      });
+
+      it("ArrowUp from the filter input with no selection focuses the last option once every option is rendered", async () => {
+        const wrapper = await mountOpen({
+          filterable: true,
+          options: hundredOptions.slice(0, 10),
+        });
+
+        await wrapper.find("input").trigger("keydown", { key: "ArrowUp" });
+        await flushPromises();
+        await nextFrame();
+
+        expect(document.activeElement).toBe(option("9"));
+      });
     });
   });
 
