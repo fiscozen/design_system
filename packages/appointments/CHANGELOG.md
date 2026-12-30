@@ -1,5 +1,13 @@
 # @fiscozen/appointments
 
+## 1.1.27
+
+### Patch Changes
+
+- Updated dependencies [70b2dca]
+  - @fiscozen/alert@3.1.0
+  - @fiscozen/radio@3.1.6
+
 ## 1.1.26
 
 ### Patch Changes

@@ -1,5 +1,29 @@
 # @fiscozen/select
 
+## 3.3.1
+
+### Patch Changes
+
+- ca92d67: `FzSelect` no longer logs the `disableEmitOnFocus` and `emptySearchNoFilter` deprecation warnings when it mounts
+  without those props. The warning still appears when a consumer passes either prop, `false` included. Both props stay
+  deprecated and have no effect.
+- ac7bdfd: Opening an `FzSelect` no longer fills the console of an app that compiles the design system sources (Vite dev
+  server, Vitest) with Vue warnings.
+  - `@fiscozen/action`: a text `FzAction` no longer warns `Missing required prop` for `iconName`, `iconVariant` and
+    `to`. Those props stay required, at type level, exactly where they were: `iconName` and `iconVariant` with
+    `variant="onlyIcon"`, `to` with `type="link"`.
+  - `@fiscozen/composables`: `FzFloating` no longer warns `toRefs() expects a reactive object but received a plain
+one` when it mounts.
+  - `@fiscozen/select`: ships both fixes; every option of an open `FzSelect` used to raise the three `FzAction`
+    warnings, and its floating panel the `toRefs()` one.
+
+- Updated dependencies [70b2dca]
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/alert@3.1.0
+  - @fiscozen/action@3.0.2
+  - @fiscozen/composables@1.2.1
+  - @fiscozen/input@3.7.1
+
 ## 3.3.0
 
 ### Minor Changes

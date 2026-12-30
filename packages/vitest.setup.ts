@@ -86,15 +86,13 @@ beforeEach(() => {
    * Suppress Vue warnings for missing required props in nested components.
    * 
    * These warnings occur when testing components that render child components
-   * (like FzAction, FzNavlink) without providing all their required props.
+   * (like FzNavlink) without providing all their required props.
    * This is expected behavior in unit tests where we're testing the parent
    * component in isolation.
    * 
    * Suppressed warnings include:
-   * - "Missing required prop: iconName" (from FzAction)
-   * - "Missing required prop: iconVariant" (from FzAction)
    * - "Missing required prop: to" (from FzNavlink)
-   * - "toRefs() expects a reactive object" (from composables)
+   * - "toRefs() expects a reactive object" (from useFloating.spec.ts, which passes plain objects)
    */
   vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
     const message = args[0]

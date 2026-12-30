@@ -1,5 +1,12 @@
 # @fiscozen/card
 
+## 3.0.16
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/composables@1.2.1
+
 ## 3.0.15
 
 ### Patch Changes

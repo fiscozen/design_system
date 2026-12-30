@@ -1,5 +1,12 @@
 # @fiscozen/layout
 
+## 1.4.8
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/composables@1.2.1
+
 ## 1.4.7
 
 ### Patch Changes

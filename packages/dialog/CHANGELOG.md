@@ -1,5 +1,12 @@
 # @fiscozen/dialog
 
+## 0.1.44
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/composables@1.2.1
+
 ## 0.1.43
 
 ### Patch Changes

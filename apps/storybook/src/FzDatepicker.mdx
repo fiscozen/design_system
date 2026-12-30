@@ -143,7 +143,7 @@ The component extends all [VueDatePicker v12 props](https://vue3datepicker.com/p
       <td><code>textInput</code></td>
       <td><code>boolean</code></td>
       <td><code>true</code></td>
-      <td>Allow typing dates directly into the input field</td>
+      <td>Allow typing dates directly into the input field. A typed date is saved only once it is written in full in the input format (<code>10/01/2026</code>), as soon as it is complete or, with <code>autoApply: false</code>, on Enter or Tab. A partial or impossible date (<code>10/01</code>, <code>31/02/2026</code>) is never saved, and leaving the field puts the saved value back</td>
     </tr>
     <tr>
       <td><code>disabled</code></td>
@@ -697,10 +697,10 @@ Use `inputAttrs.name` to set the input's `name` attribute so form helpers (e.g. 
 ## Accessibility
 
 - Full keyboard navigation support via `arrowNavigation` (enabled by default)
-- Text input support for typing dates directly
-- Calendar popup is focusable and supports arrow key navigation
+- Text input support for typing dates directly: focus stays in the field while the calendar is open, until ArrowDown or Tab moves it
+- ArrowDown in the field moves focus into the calendar, on the selected day; arrow keys then move between days and Enter picks one
 - Escape key closes the calendar popup
-- Tab key moves focus away from the datepicker
+- Tab moves focus away from the datepicker. A whole date is saved first and the calendar closes. A partial date is not saved: when the calendar is the next tab stop (`teleport: false`, or the field last on the page), Tab moves focus into the calendar and the text stays, and Shift+Tab from there moves focus back to the field with the text still in it; otherwise focus moves on, the calendar closes and the field shows the saved value again
 - ARIA attributes are managed by the underlying `FzInput` component (`aria-invalid`, `aria-disabled`, `aria-required`, `aria-labelledby`, `aria-describedby`)
 - Error messages are rendered with `role="alert"` and linked to the input via `aria-describedby`
 - Help text is linked to the input via `aria-describedby` when no error is active

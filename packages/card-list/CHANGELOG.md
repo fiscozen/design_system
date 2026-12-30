@@ -1,5 +1,13 @@
 # @fiscozen/card-list
 
+## 1.3.5
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/action@3.0.2
+  - @fiscozen/popover@0.2.4
+
 ## 1.3.4
 
 ### Patch Changes

@@ -251,6 +251,64 @@ describe("FzSelect", () => {
     });
   });
 
+  describe("Deprecated no-op props", () => {
+    const options = [{ value: "option1", label: "Option 1" }];
+    const disableEmitOnFocusWarning =
+      "[FzSelect] The 'disableEmitOnFocus' prop is deprecated";
+    const emptySearchNoFilterWarning =
+      "[FzSelect] The 'emptySearchNoFilter' prop is deprecated";
+
+    it("does not warn about disableEmitOnFocus when the prop is not passed", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      mount(FzSelect, { props: { modelValue: "", options } });
+
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining(disableEmitOnFocusWarning),
+      );
+    });
+
+    it("does not warn about emptySearchNoFilter when the prop is not passed", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      mount(FzSelect, { props: { modelValue: "", options } });
+
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining(emptySearchNoFilterWarning),
+      );
+    });
+
+    it.each([false, true])(
+      "warns about disableEmitOnFocus when the prop is passed as %s",
+      (disableEmitOnFocus) => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+        mount(FzSelect, {
+          props: { modelValue: "", options, disableEmitOnFocus },
+        });
+
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining(disableEmitOnFocusWarning),
+        );
+      },
+    );
+
+    it.each([false, true])(
+      "warns about emptySearchNoFilter when the prop is passed as %s",
+      (emptySearchNoFilter) => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+        mount(FzSelect, {
+          props: { modelValue: "", options, emptySearchNoFilter },
+        });
+
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining(emptySearchNoFilterWarning),
+        );
+      },
+    );
+  });
+
   describe("Environment Styling", () => {
     it("applies backoffice styling classes", () => {
       const wrapper = mount(FzSelect, {
@@ -3777,6 +3835,50 @@ describe("FzSelect", () => {
       const button = wrapper.find('button[test-id="fzselect-opener"]');
       expect(button.classes()).toContain("border-1");
       expect(button.classes()).toContain("border-solid");
+      wrapper.unmount();
+    });
+  });
+
+  describe("Vue warnings", () => {
+    it("opens text-only options without any component warning", async () => {
+      const warnings: string[] = [];
+      const wrapper = mount(FzSelect, {
+        props: {
+          modelValue: "",
+          options: [
+            { value: "option1", label: "Option 1" },
+            { value: "option2", label: "Option 2" },
+          ],
+        },
+        global: {
+          config: { warnHandler: (message) => warnings.push(message) },
+        },
+      });
+
+      await wrapper.find('button[test-id="fzselect-opener"]').trigger("click");
+
+      expect(document.querySelectorAll('button[role="option"]')).toHaveLength(2);
+      expect(warnings).toEqual([]);
+      wrapper.unmount();
+    });
+
+    it("opens text-only options without the toRefs() reactivity warning", async () => {
+      const warn = vi.spyOn(console, "warn");
+      const wrapper = mount(FzSelect, {
+        props: {
+          modelValue: "",
+          options: [
+            { value: "option1", label: "Option 1" },
+            { value: "option2", label: "Option 2" },
+          ],
+        },
+      });
+
+      await wrapper.find('button[test-id="fzselect-opener"]').trigger("click");
+
+      expect(warn.mock.calls.flat()).not.toContainEqual(
+        expect.stringContaining("toRefs() expects a reactive object"),
+      );
       wrapper.unmount();
     });
   });

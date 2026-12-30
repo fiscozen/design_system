@@ -65,6 +65,10 @@ const props = withDefaults(defineProps<FzSelectProps>(), {
   delayTime: 500,
   disabled: false,
   disableTruncate: false,
+  // An explicit undefined default keeps Vue from casting an absent Boolean prop to false,
+  // so the deprecation warnings in onMounted fire only when the consumer passes the prop.
+  disableEmitOnFocus: undefined,
+  emptySearchNoFilter: undefined,
   fuzzySearch: true,
   environment: "frontoffice",
   error: false,

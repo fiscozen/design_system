@@ -1,5 +1,14 @@
 # @fiscozen/stepper
 
+## 3.0.13
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/action@3.0.2
+  - @fiscozen/composables@1.2.1
+  - @fiscozen/dropdown@1.0.20
+
 ## 3.0.12
 
 ### Patch Changes
