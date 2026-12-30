@@ -1,5 +1,12 @@
 # @fiscozen/navbar
 
+## 0.4.5
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/composables@1.2.1
+
 ## 0.4.4
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @fiscozen/pagination
 
+## 1.0.15
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/composables@1.2.1
+
 ## 1.0.14
 
 ### Patch Changes

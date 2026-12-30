@@ -1,5 +1,18 @@
 # @fiscozen/table
 
+## 2.1.29
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/action@3.0.2
+  - @fiscozen/composables@1.2.1
+  - @fiscozen/checkbox@3.0.20
+  - @fiscozen/input@3.7.1
+  - @fiscozen/radio@3.1.6
+  - @fiscozen/dropdown@1.0.20
+  - @fiscozen/dialog@0.1.44
+
 ## 2.1.28
 
 ### Patch Changes

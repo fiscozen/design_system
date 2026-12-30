@@ -1,5 +1,15 @@
 # @fiscozen/radio
 
+## 3.1.6
+
+### Patch Changes
+
+- Updated dependencies [70b2dca]
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/alert@3.1.0
+  - @fiscozen/composables@1.2.1
+  - @fiscozen/tooltip@3.1.2
+
 ## 3.1.5
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @fiscozen/tooltip
 
+## 3.1.2
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/composables@1.2.1
+
 ## 3.1.1
 
 ### Patch Changes

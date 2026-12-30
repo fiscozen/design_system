@@ -1,5 +1,11 @@
 # @fiscozen/pdf-viewer
 
+## 1.0.16
+
+### Patch Changes
+
+- @fiscozen/tab@3.0.14
+
 ## 1.0.15
 
 ### Patch Changes

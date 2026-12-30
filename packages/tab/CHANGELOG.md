@@ -1,5 +1,13 @@
 # @fiscozen/tab
 
+## 3.0.14
+
+### Patch Changes
+
+- Updated dependencies [ac7bdfd]
+  - @fiscozen/action@3.0.2
+  - @fiscozen/composables@1.2.1
+
 ## 3.0.13
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @fiscozen/textarea
 
+## 3.4.2
+
+### Patch Changes
+
+- Updated dependencies [70b2dca]
+  - @fiscozen/alert@3.1.0
+  - @fiscozen/tooltip@3.1.2
+
 ## 3.4.1
 
 ### Patch Changes
