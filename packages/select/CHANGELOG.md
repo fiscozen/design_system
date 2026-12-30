@@ -1,5 +1,15 @@
 # @fiscozen/select
 
+## 3.4.0
+
+### Minor Changes
+
+- 2497997: `FzSelect` opens its options panel at most 382px tall by default, instead of growing with the window, and never taller than the available space: the space below the opener minus a 100px margin, or the space above it. The half-visible last row shows that the list scrolls, and the first `optionsToShow` block of 25 options always overflows the panel, so the options past the first 25 load from the scroll at any window size or zoom: on a tall window they used to fit the panel, which then had no scrollbar, never emitted a scroll event, and left them unreachable, even from the keyboard. `floatingPanelMaxHeight` replaces both limits, so a value taller than the window makes a panel that ends below the screen; pass a CSS expression such as `min(600px, 60vh)` to keep it on screen. Lists of about 11 to 25 single-line options that used to fit the panel now scroll; with a `subtitle` the rows are taller, and lists from about 7 options scroll.
+
+  Where the list still fits its panel (a small `optionsToShow`, or a `floatingPanelMaxHeight` taller than the rendered options), the select loads further blocks until the list can scroll or every option is rendered: whenever the panel is positioned (open, resize, zoom, repositioning) and when the options change.
+
+  From the keyboard, `ArrowDown` and `Tab` on the last rendered option load the next block instead of wrapping to the first option, and `End` goes to the last option of the whole list. `ArrowUp` and `Shift+Tab` on the first option wrap to the last option only when every option is rendered, and otherwise stay, instead of jumping to the last rendered option. Likewise `ArrowUp` from the filter input, with no selection, goes to the last option only when every option is rendered, and otherwise to the first one. The scroll threshold that loads the next block early is five rendered rows, measured, instead of five rows of a fixed 20px.
+
 ## 3.3.1
 
 ### Patch Changes
