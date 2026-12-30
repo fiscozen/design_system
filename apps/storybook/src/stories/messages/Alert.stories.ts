@@ -521,37 +521,22 @@ const Dismissible: Story = {
       await expect(title).toBeVisible()
     })
     
-    await step('Verify dismiss button is present', async () => {
-      // Find the icon button (dismiss button) - it's the button with an icon
-      const buttons = canvasElement.querySelectorAll('button')
-      const dismissButton = Array.from(buttons).find(btn => {
-        const icon = btn.querySelector('svg')
-        return icon !== null
-      })
-      await expect(dismissButton).toBeTruthy()
-      await expect(dismissButton).toBeInstanceOf(HTMLElement)
+    await step('Verify dismiss button has its default accessible name', async () => {
+      const dismissButton = canvas.getByRole('button', { name: 'Chiudi avviso' })
+      await expect(dismissButton).toBeVisible()
     })
     
     await step('Verify dismiss handler IS called when dismiss button is clicked', async () => {
-      // Find the icon button (dismiss button) - it's the last button in the alert
-      const buttons = canvasElement.querySelectorAll('button')
-      const dismissButton = Array.from(buttons).find(btn => {
-        const icon = btn.querySelector('svg')
-        return icon !== null
-      })
+      await userEvent.click(canvas.getByRole('button', { name: 'Chiudi avviso' }))
       
-      if (dismissButton) {
-        await userEvent.click(dismissButton)
-        
-        // ROBUST CHECK: Verify the dismiss spy WAS called at least once
-        await expect(args['onFzAlert:dismiss']).toHaveBeenCalled()
-        
-        // Wait for alert to be removed from DOM
-        await waitFor(() => {
-          const titleAfterDismiss = canvasElement.textContent
-          expect(titleAfterDismiss).not.toContain('Title')
-        }, { timeout: 1000 })
-      }
+      // ROBUST CHECK: Verify the dismiss spy WAS called at least once
+      await expect(args['onFzAlert:dismiss']).toHaveBeenCalled()
+      
+      // Wait for alert to be removed from DOM
+      await waitFor(() => {
+        const titleAfterDismiss = canvasElement.textContent
+        expect(titleAfterDismiss).not.toContain('Title')
+      }, { timeout: 1000 })
     })
   }
 }
@@ -765,13 +750,13 @@ const AccessibilityAccordion: Story = {
       await expect(description).toBeVisible()
     })
     
-    await step('Verify toggle button is present', async () => {
-      const buttons = canvasElement.querySelectorAll('button')
-      const toggleButton = Array.from(buttons).find(btn => {
-        const icon = btn.querySelector('svg')
-        return icon !== null
-      })
-      await expect(toggleButton).toBeInTheDocument()
+    await step('Verify toggle button is named after the action it performs', async () => {
+      const collapseButton = canvas.getByRole('button', { name: 'Comprimi avviso' })
+      await expect(collapseButton).toBeVisible()
+
+      await userEvent.click(collapseButton)
+
+      await expect(canvas.getByRole('button', { name: 'Espandi avviso' })).toBeVisible()
     })
   }
 }

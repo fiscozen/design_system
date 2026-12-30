@@ -762,6 +762,16 @@ describe('FzAlert', () => {
       expect(wrapper.emitted('fzAlert:dismiss')).toHaveLength(1)
     })
 
+    it('emits fzAlert:dismiss when the chevron of a dismissible accordion is clicked', async () => {
+      wrapper = mount(FzAlert, {
+        props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
+      })
+
+      await wrapper.findComponent({ name: 'FzIconButton' }).find('button').trigger('click')
+
+      expect(wrapper.emitted('fzAlert:dismiss')).toHaveLength(1)
+    })
+
     it('should toggle accordion when clicked', async () => {
       wrapper = mount(FzAlert, {
         props: {
@@ -1025,6 +1035,95 @@ describe('FzAlert', () => {
         const link = wrapper.findComponent({ name: 'FzLink' })
         expect(link.exists()).toBe(true)
         expect(link.text()).toContain('Learn more about this')
+      })
+    })
+
+    describe('Icon button accessible name', () => {
+      const iconButtonAriaLabel = (alert: VueWrapper<any>) =>
+        alert.findComponent({ name: 'FzIconButton' }).find('button').attributes('aria-label')
+
+      it('labels the close button "Chiudi avviso" by default', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', isDismissible: true }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Chiudi avviso')
+      })
+
+      it('labels the close button with closeAriaLabel', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', isDismissible: true, closeAriaLabel: 'Chiudi messaggio' }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Chiudi messaggio')
+      })
+
+      it('labels the toggle of an open accordion "Comprimi avviso" by default', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Comprimi avviso')
+      })
+
+      it('labels the toggle of a closed accordion "Espandi avviso" by default', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: false }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Espandi avviso')
+      })
+
+      it('labels the toggle of an open accordion with collapseAriaLabel', () => {
+        wrapper = mount(FzAlert, {
+          props: {
+            tone: 'info',
+            variant: 'accordion',
+            defaultOpen: true,
+            collapseAriaLabel: 'Nascondi dettagli'
+          }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Nascondi dettagli')
+      })
+
+      it('labels the toggle of a closed accordion with expandAriaLabel', () => {
+        wrapper = mount(FzAlert, {
+          props: {
+            tone: 'info',
+            variant: 'accordion',
+            defaultOpen: false,
+            expandAriaLabel: 'Mostra dettagli'
+          }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Mostra dettagli')
+      })
+
+      it('switches the toggle label when the accordion collapses', async () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true }
+        })
+
+        await wrapper.findComponent({ name: 'FzIconButton' }).find('button').trigger('click')
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Espandi avviso')
+      })
+
+      it('labels a dismissible accordion with the toggle label', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
+        })
+
+        expect(iconButtonAriaLabel(wrapper)).toBe('Comprimi avviso')
+      })
+
+      it('shows the chevron, not the close icon, on a dismissible accordion', () => {
+        wrapper = mount(FzAlert, {
+          props: { tone: 'info', variant: 'accordion', defaultOpen: true, isDismissible: true }
+        })
+
+        expect(wrapper.findComponent({ name: 'FzIconButton' }).props('iconName')).toBe('angle-up')
       })
     })
 

@@ -30,6 +30,22 @@ type AlertProps = {
    */
   isDismissible?: boolean
   /**
+   * Accessible label for the close button of a dismissible alert. Not read on an accordion,
+   * whose button shows the chevron and takes `expandAriaLabel` / `collapseAriaLabel` even when dismissible.
+   * @default 'Chiudi avviso'
+   */
+  closeAriaLabel?: string
+  /**
+   * Accessible label for the toggle button of a collapsed accordion alert.
+   * @default 'Espandi avviso'
+   */
+  expandAriaLabel?: string
+  /**
+   * Accessible label for the toggle button of an expanded accordion alert.
+   * @default 'Comprimi avviso'
+   */
+  collapseAriaLabel?: string
+  /**
    * Whether to render the link action
    */
   showLinkAction?: boolean
